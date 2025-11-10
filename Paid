@@ -1,0 +1,2832 @@
+-- Universal Combat Suite - Aimbot & ESP Combined with Targeted Armor Detection
+-- Removed Corpse ESP and Fixed NPC ESP
+-- Added Freeze Player System with G key and Key System
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Lighting = game:GetService("Lighting")
+local HttpService = game:GetService("HttpService")
+local LocalPlayer = Players.LocalPlayer or Players.PlayerAdded:Wait()
+
+-- === KEY SYSTEM ===
+local KEY_SYSTEM_ENABLED = true -- Set to false to disable key system
+local validKeys = {
+    -- Add your generated keys here (replace with keys from key generator)
+    "G0LD-SS3CR3T-2027-D3LT4-P4SS",
+    "PR3M1UM-PR0JXCT-2027-V1P-K3Y", 
+    "3L1T3-UNL0CK-2026-V1P-L1C3NS3"
+}
+
+local function validateKey(inputKey)
+    if not KEY_SYSTEM_ENABLED then
+        return true
+    end
+    
+    for _, validKey in pairs(validKeys) do
+        if inputKey == validKey then
+            return true
+        end
+    end
+    return false
+end
+
+-- Key GUI
+local keyGui = Instance.new("ScreenGui")
+keyGui.Name = "KeySystem"
+keyGui.IgnoreGuiInset = true
+keyGui.ResetOnSpawn = false
+
+local keyFrame = Instance.new("Frame")
+keyFrame.Size = UDim2.new(0, 400, 0, 250)
+keyFrame.Position = UDim2.new(0.5, -200, 0.5, -125)
+keyFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
+keyFrame.BorderSizePixel = 0
+keyFrame.Parent = keyGui
+
+local keyCorner = Instance.new("UICorner")
+keyCorner.CornerRadius = UDim.new(0, 12)
+keyCorner.Parent = keyFrame
+
+local keyTitle = Instance.new("TextLabel")
+keyTitle.Size = UDim2.new(1, 0, 0, 50)
+keyTitle.BackgroundColor3 = Color3.fromRGB(0, 100, 200)
+keyTitle.Text = "SW1FT'S PROJXCT DXLTA - KEY REQUIRED"
+keyTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+keyTitle.Font = Enum.Font.GothamBold
+keyTitle.TextSize = 16
+keyTitle.Parent = keyFrame
+
+local keyTitleCorner = Instance.new("UICorner")
+keyTitleCorner.CornerRadius = UDim.new(0, 12)
+keyTitleCorner.Parent = keyTitle
+
+local keyInput = Instance.new("TextBox")
+keyInput.Size = UDim2.new(0.8, 0, 0, 40)
+keyInput.Position = UDim2.new(0.1, 0, 0.3, 0)
+keyInput.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+keyInput.TextColor3 = Color3.fromRGB(255, 255, 255)
+keyInput.PlaceholderText = "Enter your key here..."
+keyInput.PlaceholderColor3 = Color3.fromRGB(150, 150, 150)
+keyInput.Font = Enum.Font.Gotham
+keyInput.TextSize = 14
+keyInput.Text = ""
+keyInput.Parent = keyFrame
+
+local keyInputCorner = Instance.new("UICorner")
+keyInputCorner.CornerRadius = UDim.new(0, 8)
+keyInputCorner.Parent = keyInput
+
+local submitButton = Instance.new("TextButton")
+submitButton.Size = UDim2.new(0.6, 0, 0, 45)
+submitButton.Position = UDim2.new(0.2, 0, 0.6, 0)
+submitButton.BackgroundColor3 = Color3.fromRGB(0, 150, 255)
+submitButton.Text = "ACTIVATE CHEAT"
+submitButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+submitButton.Font = Enum.Font.GothamBold
+submitButton.TextSize = 16
+submitButton.Parent = keyFrame
+
+local submitCorner = Instance.new("UICorner")
+submitCorner.CornerRadius = UDim.new(0, 8)
+submitCorner.Parent = submitButton
+
+local statusLabel = Instance.new("TextLabel")
+statusLabel.Size = UDim2.new(1, 0, 0, 30)
+statusLabel.Position = UDim2.new(0, 0, 0.85, 0)
+statusLabel.BackgroundTransparency = 1
+statusLabel.Text = "Enter your activation key"
+statusLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+statusLabel.Font = Enum.Font.Gotham
+statusLabel.TextSize = 12
+statusLabel.Parent = keyFrame
+
+-- Wait for PlayerGui safely
+local playerGui
+if LocalPlayer:FindFirstChild("PlayerGui") then
+    playerGui = LocalPlayer.PlayerGui
+else
+    playerGui = LocalPlayer:WaitForChild("PlayerGui")
+end
+
+keyGui.Parent = playerGui
+
+local cheatActivated = false
+
+submitButton.MouseButton1Click:Connect(function()
+    local inputKey = keyInput.Text:gsub("%s+", ""):upper()
+    
+    if validateKey(inputKey) then
+        cheatActivated = true
+        statusLabel.Text = "✅ KEY ACCEPTED! Loading cheat..."
+        statusLabel.TextColor3 = Color3.fromRGB(0, 255, 0)
+        
+        wait(1)
+        keyGui:Destroy()
+        loadCheat()
+    else
+        statusLabel.Text = "❌ INVALID KEY - Contact administrator"
+        statusLabel.TextColor3 = Color3.fromRGB(255, 50, 50)
+        keyInput.Text = ""
+    end
+end)
+
+keyInput.FocusLost:Connect(function(enterPressed)
+    if enterPressed then
+        submitButton.MouseButton1Click:Connect()
+    end
+end)
+
+-- Only proceed if key system is disabled or valid key entered
+if not KEY_SYSTEM_ENABLED then
+    keyGui:Destroy()
+    loadCheat()
+end
+
+function loadCheat()
+    -- Wait for PlayerGui safely
+    local playerGui
+    if LocalPlayer:FindFirstChild("PlayerGui") then
+        playerGui = LocalPlayer.PlayerGui
+    else
+        playerGui = LocalPlayer:WaitForChild("PlayerGui")
+    end
+
+    print("✅ Swift's Projxct Dxlta Cheat loaded")
+
+    -- === FREEZE PLAYER SYSTEM ===
+    local FREEZE_KEY = Enum.KeyCode.G
+    local frozenPlayers = {}
+
+    -- FREEZE PLAYER (Your exact function)
+    local function freezePlayer(target)
+        if target.Character then
+            for _, part in pairs(target.Character:GetDescendants()) do
+                if part:IsA("BasePart") then
+                    part.Anchored = true
+                end
+            end
+            frozenPlayers[target] = true
+            print("❄️ Frozen player: " .. target.Name)
+        end
+    end
+
+    -- UNFREEZE PLAYER (Your exact function)
+    local function unfreezePlayer(target)
+        if target.Character then
+            for _, part in pairs(target.Character:GetDescendants()) do
+                if part:IsA("BasePart") then
+                    part.Anchored = false
+                end
+            end
+            frozenPlayers[target] = nil
+            print("✅ Unfrozen player: " .. target.Name)
+        end
+    end
+
+    -- Function to find player you're looking at
+    local function findTargetPlayer()
+        local camera = workspace.CurrentCamera
+        local viewportSize = camera.ViewportSize
+        
+        -- Create a ray from the center of the screen
+        local centerScreen = Vector2.new(viewportSize.X / 2, viewportSize.Y / 2)
+        local unitRay = camera:ViewportPointToRay(centerScreen.X, centerScreen.Y)
+        
+        local maxDistance = 500 -- Max distance to detect players
+        local closestPlayer = nil
+        local closestDistance = math.huge
+        
+        for _, player in ipairs(Players:GetPlayers()) do
+            if player ~= LocalPlayer and player.Character then
+                local humanoidRootPart = player.Character:FindFirstChild("HumanoidRootPart")
+                local humanoid = player.Character:FindFirstChildOfClass("Humanoid")
+                
+                if humanoidRootPart and humanoid and humanoid.Health > 0 then
+                    -- Check if player is in front of camera
+                    local playerPos = humanoidRootPart.Position
+                    local cameraPos = camera.CFrame.Position
+                    local directionToPlayer = (playerPos - cameraPos).Unit
+                    local cameraLook = camera.CFrame.LookVector
+                    
+                    local dotProduct = directionToPlayer:Dot(cameraLook)
+                    
+                    -- If player is in front of camera (dot product > 0.5) and within distance
+                    if dotProduct > 0.9 then -- Very narrow cone for precise targeting
+                        local distance = (playerPos - cameraPos).Magnitude
+                        if distance < maxDistance and distance < closestDistance then
+                            closestPlayer = player
+                            closestDistance = distance
+                        end
+                    end
+                end
+            end
+        end
+        
+        return closestPlayer
+    end
+
+    local function toggleFreezeTarget()
+        local targetPlayer = findTargetPlayer()
+        if targetPlayer then
+            if frozenPlayers[targetPlayer] then
+                unfreezePlayer(targetPlayer)
+                return targetPlayer, false
+            else
+                freezePlayer(targetPlayer)
+                return targetPlayer, true
+            end
+        end
+        return nil, false
+    end
+
+    -- Auto-unfreeze when player leaves
+    Players.PlayerRemoving:Connect(function(player)
+        if frozenPlayers[player] then
+            unfreezePlayer(player)
+        end
+    end)
+
+    -- === TARGETED ARMOR DETECTION SYSTEM ===
+    local ArmorDetector = {
+        PlayerArmors = {},
+        TargetedPlayer = nil
+    }
+
+    -- All armor items including Kulon and ZSh
+    ArmorDetector.ArmorItems = {
+        -- Helmets
+        "Head Mount", "Motorcycle Helmet", "SSH-68", "Tanker Helmet", "Uno Helmet", "6B27", "ZSh", "6B47", "Fast MT", "Altyn",
+        -- Vests
+        "Bandolier", "Smersh", "Concealed Vest", "6B2", "6B23", "6B5", "Kulon", "Uno Vest", "Scav King", "JPC", "6B45", "HSPV", "Dozer",
+        -- Backpacks
+        "Backpack", "One-Strap", "Wasteland", "Special Operation", "Tortilla", "Raid Backpack"
+    }
+
+    function ArmorDetector:IsArmorItem(itemName)
+        for _, armorItem in ipairs(self.ArmorItems) do
+            if string.find(itemName:lower(), armorItem:lower()) then
+                return armorItem
+            end
+        end
+        return nil
+    end
+
+    function ArmorDetector:ScanPlayerArmor(player)
+        if player == LocalPlayer then return {} end
+        
+        local armorItems = {}
+        
+        if not player.Character then
+            self.PlayerArmors[player] = armorItems
+            return armorItems
+        end
+        
+        -- Scan character for armor items
+        for _, item in ipairs(player.Character:GetDescendants()) do
+            local armorName = self:IsArmorItem(item.Name)
+            if armorName and not table.find(armorItems, armorName) then
+                table.insert(armorItems, armorName)
+            end
+        end
+        
+        -- Store armor data
+        self.PlayerArmors[player] = armorItems
+        return armorItems
+    end
+
+    function ArmorDetector:StartArmorMonitoring()
+        print("🛡️ Targeted Armor Detector Started!")
+        
+        -- Initial scan
+        for _, player in ipairs(Players:GetPlayers()) do
+            if player ~= LocalPlayer then
+                self:ScanPlayerArmor(player)
+            end
+        end
+        
+        -- Continuous monitoring
+        spawn(function()
+            while true do
+                for _, player in ipairs(Players:GetPlayers()) do
+                    if player ~= LocalPlayer then
+                        self:ScanPlayerArmor(player)
+                    end
+                end
+                wait(3)
+            end
+        end)
+        
+        -- Player events
+        Players.PlayerAdded:Connect(function(player)
+            if player == LocalPlayer then return end
+            wait(2)
+            self:ScanPlayerArmor(player)
+        end)
+        
+        Players.PlayerRemoving:Connect(function(player)
+            self.PlayerArmors[player] = nil
+            if self.TargetedPlayer == player then
+                self.TargetedPlayer = nil
+            end
+        end)
+    end
+
+    -- === TARGETED ARMOR DISPLAY GUI ===
+    local armorDisplayGui = Instance.new("ScreenGui")
+    armorDisplayGui.Name = "ArmorDisplayGui"
+    armorDisplayGui.IgnoreGuiInset = true
+    armorDisplayGui.ResetOnSpawn = false
+    armorDisplayGui.Parent = playerGui
+
+    local armorDisplayFrame = Instance.new("Frame")
+    armorDisplayFrame.Size = UDim2.new(0, 300, 0, 150)
+    armorDisplayFrame.Position = UDim2.new(1, -310, 0, 10)
+    armorDisplayFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 28)
+    armorDisplayFrame.BackgroundTransparency = 0.3
+    armorDisplayFrame.BorderSizePixel = 0
+    armorDisplayFrame.Parent = armorDisplayGui
+
+    local armorDisplayCorner = Instance.new("UICorner")
+    armorDisplayCorner.CornerRadius = UDim.new(0, 8)
+    armorDisplayCorner.Parent = armorDisplayFrame
+
+    local armorTitle = Instance.new("TextLabel")
+    armorTitle.Size = UDim2.new(1, -10, 0, 25)
+    armorTitle.Position = UDim2.new(0, 5, 0, 5)
+    armorTitle.BackgroundTransparency = 1
+    armorTitle.Text = "TARGET ARMOR"
+    armorTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+    armorTitle.Font = Enum.Font.GothamBold
+    armorTitle.TextSize = 14
+    armorTitle.TextXAlignment = Enum.TextXAlignment.Center
+    armorTitle.Parent = armorDisplayFrame
+
+    local targetNameLabel = Instance.new("TextLabel")
+    targetNameLabel.Size = UDim2.new(1, -10, 0, 25)
+    targetNameLabel.Position = UDim2.new(0, 5, 0, 30)
+    targetNameLabel.BackgroundTransparency = 1
+    targetNameLabel.Text = "No target"
+    targetNameLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+    targetNameLabel.Font = Enum.Font.GothamBold
+    targetNameLabel.TextSize = 16
+    targetNameLabel.TextXAlignment = Enum.TextXAlignment.Center
+    targetNameLabel.Parent = armorDisplayFrame
+
+    local armorItemsLabel = Instance.new("TextLabel")
+    armorItemsLabel.Size = UDim2.new(1, -10, 0, 80)
+    armorItemsLabel.Position = UDim2.new(0, 5, 0, 60)
+    armorItemsLabel.BackgroundTransparency = 1
+    armorItemsLabel.Text = "Look at a player to see their armor"
+    armorItemsLabel.TextColor3 = Color3.fromRGB(0, 255, 255) -- Cyan blue
+    armorItemsLabel.Font = Enum.Font.Gotham
+    armorItemsLabel.TextSize = 12
+    armorItemsLabel.TextXAlignment = Enum.TextXAlignment.Center
+    armorItemsLabel.TextYAlignment = Enum.TextYAlignment.Top
+    armorItemsLabel.TextWrapped = true
+    armorItemsLabel.Parent = armorDisplayFrame
+
+    -- Add freeze status to armor display
+    local freezeStatusLabel = Instance.new("TextLabel")
+    freezeStatusLabel.Size = UDim2.new(1, -10, 0, 20)
+    freezeStatusLabel.Position = UDim2.new(0, 5, 0, 135)
+    freezeStatusLabel.BackgroundTransparency = 1
+    freezeStatusLabel.Text = "Press G to freeze target"
+    freezeStatusLabel.TextColor3 = Color3.fromRGB(0, 255, 0) -- Green
+    freezeStatusLabel.Font = Enum.Font.GothamBold
+    freezeStatusLabel.TextSize = 12
+    freezeStatusLabel.TextXAlignment = Enum.TextXAlignment.Center
+    freezeStatusLabel.Parent = armorDisplayFrame
+
+    -- Function to update armor display for targeted player
+    local function updateTargetedArmorDisplay()
+        local targetPlayer = findTargetPlayer()
+        ArmorDetector.TargetedPlayer = targetPlayer
+        
+        if targetPlayer then
+            local armorItems = ArmorDetector.PlayerArmors[targetPlayer] or {}
+            
+            targetNameLabel.Text = targetPlayer.Name
+            targetNameLabel.TextColor3 = Color3.fromRGB(255, 100, 100) -- Red color for target
+            
+            if #armorItems > 0 then
+                armorItemsLabel.Text = table.concat(armorItems, "\n")
+                armorItemsLabel.TextColor3 = Color3.fromRGB(0, 255, 255) -- Cyan blue
+            else
+                armorItemsLabel.Text = "No armor detected"
+                armorItemsLabel.TextColor3 = Color3.fromRGB(150, 150, 150) -- Gray
+            end
+            
+            -- Update freeze status
+            if frozenPlayers[targetPlayer] then
+                freezeStatusLabel.Text = "FROZEN - Press G to unfreeze"
+                freezeStatusLabel.TextColor3 = Color3.fromRGB(255, 50, 50) -- Red
+            else
+                freezeStatusLabel.Text = "Press G to freeze target"
+                freezeStatusLabel.TextColor3 = Color3.fromRGB(0, 255, 0) -- Green
+            end
+        else
+            targetNameLabel.Text = "No target"
+            targetNameLabel.TextColor3 = Color3.fromRGB(255, 255, 255) -- White
+            armorItemsLabel.Text = "Look at a player to see their armor"
+            armorItemsLabel.TextColor3 = Color3.fromRGB(0, 255, 255) -- Cyan blue
+            freezeStatusLabel.Text = "Press G to freeze target"
+            freezeStatusLabel.TextColor3 = Color3.fromRGB(0, 255, 0) -- Green
+        end
+    end
+
+    -- Initialize Armor Detector
+    ArmorDetector:StartArmorMonitoring()
+
+    -- === CONFIGURATION ===
+    local AIM_KEY = Enum.KeyCode.X
+    local HIDE_KEY = Enum.KeyCode.J
+    local MAX_AIM_DISTANCE = 1500
+    local SMOOTHNESS = 0.2
+    local FOV_SIZE = 80
+
+    -- Add NPC targeting mode
+    local TARGET_TYPES = {"Players", "NPCs", "Both"}
+    local currentTargetType = 1
+
+    -- Color settings
+    local CROSSHAIR_COLOR = Color3.fromRGB(255, 20, 147)
+    local SKELETON_COLOR = Color3.fromRGB(170, 0, 255)
+    local NPC_COLOR = Color3.fromRGB(255, 165, 0)
+    local BOSS_COLOR = Color3.fromRGB(255, 0, 0)
+
+    -- === NIGHT BRIGHT SYSTEM ===
+    local nightBrightEnabled = false
+    local nightBrightIntensity = 1.0
+    local originalLighting = {
+        Ambient = Lighting.Ambient,
+        Brightness = Lighting.Brightness,
+        GlobalShadows = Lighting.GlobalShadows,
+        OutdoorAmbient = Lighting.OutdoorAmbient,
+        FogEnd = Lighting.FogEnd,
+        FogStart = Lighting.FogStart
+    }
+
+    local function updateNightBright()
+        if nightBrightEnabled then
+            Lighting.Ambient = Color3.new(nightBrightIntensity, nightBrightIntensity, nightBrightIntensity)
+            Lighting.Brightness = 2 * nightBrightIntensity
+            Lighting.GlobalShadows = false
+            Lighting.OutdoorAmbient = Color3.new(nightBrightIntensity, nightBrightIntensity, nightBrightIntensity)
+            Lighting.FogEnd = 10000
+            Lighting.FogStart = 10000
+        else
+            Lighting.Ambient = originalLighting.Ambient
+            Lighting.Brightness = originalLighting.Brightness
+            Lighting.GlobalShadows = originalLighting.GlobalShadows
+            Lighting.OutdoorAmbient = originalLighting.OutdoorAmbient
+            Lighting.FogEnd = originalLighting.FogEnd
+            Lighting.FogStart = originalLighting.FogStart
+        end
+    end
+
+    -- === AIMBOT PREDICTION SYSTEM ===
+    local predictionEnabled = true
+    local predictionStrength = 0.5 -- 0 = no prediction, 1 = full prediction
+    local targetHistory = {} -- Store target movement history for prediction
+
+    -- Function to calculate prediction offset
+    local function calculatePrediction(targetPart, bulletSpeed)
+        if not targetPart or not predictionEnabled then
+            return targetPart.Position
+        end
+        
+        local character = targetPart.Parent
+        if not character then return targetPart.Position end
+        
+        local humanoid = character:FindFirstChildOfClass("Humanoid")
+        if not humanoid then return targetPart.Position end
+        
+        -- Get target's current velocity
+        local rootPart = character:FindFirstChild("HumanoidRootPart")
+        if not rootPart then return targetPart.Position end
+        
+        local targetVelocity = rootPart.Velocity
+        local targetPosition = targetPart.Position
+        
+        -- Get local player's position
+        local localPlayer = LocalPlayer
+        local localCharacter = localPlayer.Character
+        if not localCharacter then return targetPosition end
+        
+        local localRoot = localCharacter:FindFirstChild("HumanoidRootPart")
+        if not localRoot then return targetPosition end
+        
+        local localPosition = localRoot.Position
+        
+        -- Calculate distance to target
+        local distance = (targetPosition - localPosition).Magnitude
+        
+        -- Estimate time for projectile to reach target (adjust bulletSpeed based on your game)
+        -- If bulletSpeed is not provided, use a default value based on distance
+        local effectiveBulletSpeed = bulletSpeed or 500 -- Default bullet speed
+        local timeToTarget = distance / effectiveBulletSpeed
+        
+        -- Apply prediction based on target's velocity
+        local predictedPosition = targetPosition + (targetVelocity * timeToTarget * predictionStrength)
+        
+        -- Store target history for more advanced prediction
+        local targetId = tostring(targetPart)
+        if not targetHistory[targetId] then
+            targetHistory[targetId] = {}
+        end
+        
+        local history = targetHistory[targetId]
+        table.insert(history, {
+            position = targetPosition,
+            velocity = targetVelocity,
+            time = tick()
+        })
+        
+        -- Keep only recent history (last 10 frames)
+        while #history > 10 do
+            table.remove(history, 1)
+        end
+        
+        -- Use history for more accurate prediction if we have enough data
+        if #history >= 2 then
+            local recentPositions = {}
+            for i = math.max(1, #history - 5), #history do
+                table.insert(recentPositions, history[i].position)
+            end
+            
+            -- Calculate average movement direction from recent positions
+            if #recentPositions >= 2 then
+                local totalMovement = Vector3.new(0, 0, 0)
+                for i = 2, #recentPositions do
+                    totalMovement = totalMovement + (recentPositions[i] - recentPositions[i-1])
+                end
+                local averageMovement = totalMovement / (#recentPositions - 1)
+                
+                -- Blend between velocity-based and history-based prediction
+                local blendedPrediction = predictedPosition * 0.7 + (targetPosition + averageMovement * timeToTarget * 2) * 0.3
+                predictedPosition = blendedPrediction
+            end
+        end
+        
+        return predictedPosition
+    end
+
+    -- Function to get appropriate bullet speed for different weapons
+    local function getBulletSpeed()
+        -- You can customize this based on the weapon your character is using
+        local character = LocalPlayer.Character
+        if not character then return 500 end
+        
+        -- Check for common weapon types
+        local tool = character:FindFirstChildOfClass("Tool")
+        if tool then
+            local toolName = tool.Name:lower()
+            
+            -- Adjust bullet speeds based on weapon type
+            if toolName:find("sniper") or toolName:find("awp") then
+                return 800 -- High velocity sniper
+            elseif toolName:find("rifle") or toolName:find("ak") or toolName:find("m4") then
+                return 600 -- Assault rifle
+            elseif toolName:find("pistol") or toolName:find("glock") then
+                return 400 -- Pistol
+            elseif toolName:find("shotgun") then
+                return 300 -- Shotgun
+            end
+        end
+        
+        return 500 -- Default bullet speed
+    end
+
+    -- === UNIFIED GUI ===
+    local mainGui = Instance.new("ScreenGui")
+    mainGui.Name = "Sw1fts Projxct Dxlta Cheats"
+    mainGui.IgnoreGuiInset = true
+    mainGui.ResetOnSpawn = false
+    mainGui.Parent = playerGui
+
+    -- Main Control Panel
+    local mainPanel = Instance.new("Frame")
+    mainPanel.Size = UDim2.new(0, 300, 0, 500)
+    mainPanel.Position = UDim2.new(0, 10, 0, 10)
+    mainPanel.BackgroundColor3 = Color3.fromRGB(25, 25, 28)
+    mainPanel.BorderSizePixel = 0
+    mainPanel.Parent = mainGui
+    mainPanel.Active = true
+    mainPanel.Draggable = true
+
+    local panelCorner = Instance.new("UICorner")
+    panelCorner.CornerRadius = UDim.new(0, 8)
+    panelCorner.Parent = mainPanel
+
+    -- Title
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(1, -10, 0, 30)
+    title.Position = UDim2.new(0, 5, 0, 5)
+    title.BackgroundTransparency = 1
+    title.Text = "Sw1fts Cheats"
+    title.TextColor3 = Color3.fromRGB(255, 255, 255)
+    title.Font = Enum.Font.GothamBlack
+    title.TextSize = 16
+    title.TextXAlignment = Enum.TextXAlignment.Center
+    title.Parent = mainPanel
+
+    -- Tab Buttons
+    local aimbotTab = Instance.new("TextButton")
+    aimbotTab.Size = UDim2.new(0.25, -5, 0, 25)
+    aimbotTab.Position = UDim2.new(0, 5, 0, 35)
+    aimbotTab.BackgroundColor3 = Color3.fromRGB(80, 120, 200)
+    aimbotTab.Text = "AIMBOT"
+    aimbotTab.TextColor3 = Color3.fromRGB(255, 255, 255)
+    aimbotTab.Font = Enum.Font.GothamBold
+    aimbotTab.TextSize = 12
+    aimbotTab.Parent = mainPanel
+
+    local espTab = Instance.new("TextButton")
+    espTab.Size = UDim2.new(0.25, -5, 0, 25)
+    espTab.Position = UDim2.new(0.25, 0, 0, 35)
+    espTab.BackgroundColor3 = Color3.fromRGB(90, 90, 95)
+    espTab.Text = "PLAYER ESP"
+    espTab.TextColor3 = Color3.fromRGB(200, 200, 200)
+    espTab.Font = Enum.Font.GothamBold
+    espTab.TextSize = 12
+    espTab.Parent = mainPanel
+
+    local npcTab = Instance.new("TextButton")
+    npcTab.Size = UDim2.new(0.25, -5, 0, 25)
+    npcTab.Position = UDim2.new(0.5, 0, 0, 35)
+    npcTab.BackgroundColor3 = Color3.fromRGB(90, 90, 95)
+    npcTab.Text = "NPC ESP"
+    npcTab.TextColor3 = Color3.fromRGB(200, 200, 200)
+    npcTab.Font = Enum.Font.GothamBold
+    npcTab.TextSize = 12
+    npcTab.Parent = mainPanel
+
+    local worldTab = Instance.new("TextButton")
+    worldTab.Size = UDim2.new(0.25, -5, 0, 25)
+    worldTab.Position = UDim2.new(0.75, 0, 0, 35)
+    worldTab.BackgroundColor3 = Color3.fromRGB(90, 90, 95)
+    worldTab.Text = "WORLD"
+    worldTab.TextColor3 = Color3.fromRGB(200, 200, 200)
+    worldTab.Font = Enum.Font.GothamBold
+    worldTab.TextSize = 12
+    worldTab.Parent = mainPanel
+
+    local tabCorner = Instance.new("UICorner")
+    tabCorner.CornerRadius = UDim.new(0, 4)
+    tabCorner.Parent = aimbotTab
+    tabCorner:Clone().Parent = espTab
+    tabCorner:Clone().Parent = npcTab
+    tabCorner:Clone().Parent = worldTab
+
+    -- Content Frame
+    local contentFrame = Instance.new("Frame")
+    contentFrame.Size = UDim2.new(1, -10, 1, -100)
+    contentFrame.Position = UDim2.new(0, 5, 0, 95)
+    contentFrame.BackgroundTransparency = 1
+    contentFrame.Parent = mainPanel
+
+    -- === AIMBOT CONTROLS ===
+    local aimbotFrame = Instance.new("Frame")
+    aimbotFrame.Size = UDim2.new(1, 0, 1, 0)
+    aimbotFrame.BackgroundTransparency = 1
+    aimbotFrame.Visible = true
+    aimbotFrame.Parent = contentFrame
+
+    local aimbotEnabled = false
+    local aimbotButton = Instance.new("TextButton")
+    aimbotButton.Size = UDim2.new(1, 0, 0, 35)
+    aimbotButton.Position = UDim2.new(0, 0, 0, 0)
+    aimbotButton.BackgroundColor3 = Color3.fromRGB(200, 60, 60)
+    aimbotButton.Text = "AIMBOT: DISABLED"
+    aimbotButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+    aimbotButton.Font = Enum.Font.GothamBold
+    aimbotButton.TextSize = 14
+    aimbotButton.Parent = aimbotFrame
+
+    local targetModes = {"Head", "UpperTorso", "HumanoidRootPart"}
+    local currentTargetMode = 1
+    local targetButton = Instance.new("TextButton")
+    targetButton.Size = UDim2.new(1, 0, 0, 30)
+    targetButton.Position = UDim2.new(0, 0, 0, 40)
+    targetButton.BackgroundColor3 = Color3.fromRGB(80, 120, 200)
+    targetButton.Text = "Target: " .. targetModes[currentTargetMode]
+    targetButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+    targetButton.Font = Enum.Font.GothamBold
+    targetButton.TextSize = 12
+    targetButton.Parent = aimbotFrame
+
+    -- Add NPC targeting type button
+    local targetTypeButton = Instance.new("TextButton")
+    targetTypeButton.Size = UDim2.new(1, 0, 0, 30)
+    targetTypeButton.Position = UDim2.new(0, 0, 0, 75)
+    targetTypeButton.BackgroundColor3 = Color3.fromRGB(120, 80, 200)
+    targetTypeButton.Text = "Target Type: " .. TARGET_TYPES[currentTargetType]
+    targetTypeButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+    targetTypeButton.Font = Enum.Font.GothamBold
+    targetTypeButton.TextSize = 12
+    targetTypeButton.Parent = aimbotFrame
+
+    -- Add Prediction Toggle
+    local predictionButton = Instance.new("TextButton")
+    predictionButton.Size = UDim2.new(1, 0, 0, 30)
+    predictionButton.Position = UDim2.new(0, 0, 0, 110)
+    predictionButton.BackgroundColor3 = Color3.fromRGB(80, 200, 120)
+    predictionButton.Text = "PREDICTION: ON"
+    predictionButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+    predictionButton.Font = Enum.Font.GothamBold
+    predictionButton.TextSize = 12
+    predictionButton.Parent = aimbotFrame
+
+    -- Add Prediction Strength Slider
+    local predictionStrengthLabel = Instance.new("TextLabel")
+    predictionStrengthLabel.Size = UDim2.new(1, 0, 0, 20)
+    predictionStrengthLabel.Position = UDim2.new(0, 0, 0, 145)
+    predictionStrengthLabel.BackgroundTransparency = 1
+    predictionStrengthLabel.Text = "Prediction: " .. string.format("%.0f%%", predictionStrength * 100)
+    predictionStrengthLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+    predictionStrengthLabel.Font = Enum.Font.Gotham
+    predictionStrengthLabel.TextSize = 12
+    predictionStrengthLabel.TextXAlignment = Enum.TextXAlignment.Left
+    predictionStrengthLabel.Parent = aimbotFrame
+
+    local predictionSlider = Instance.new("Frame")
+    predictionSlider.Size = UDim2.new(1, 0, 0, 15)
+    predictionSlider.Position = UDim2.new(0, 0, 0, 165)
+    predictionSlider.BackgroundColor3 = Color3.fromRGB(60, 60, 65)
+    predictionSlider.BorderSizePixel = 0
+    predictionSlider.Parent = aimbotFrame
+
+    local predictionSliderCorner = Instance.new("UICorner")
+    predictionSliderCorner.CornerRadius = UDim.new(0, 4)
+    predictionSliderCorner.Parent = predictionSlider
+
+    local predictionSliderFill = Instance.new("Frame")
+    predictionSliderFill.Size = UDim2.new(predictionStrength, 0, 1, 0)
+    predictionSliderFill.BackgroundColor3 = Color3.fromRGB(255, 150, 50)
+    predictionSliderFill.BorderSizePixel = 0
+    predictionSliderFill.Parent = predictionSlider
+
+    local predictionSliderCorner2 = Instance.new("UICorner")
+    predictionSliderCorner2.CornerRadius = UDim.new(0, 4)
+    predictionSliderCorner2.Parent = predictionSliderFill
+
+    local predictionSliderButton = Instance.new("TextButton")
+    predictionSliderButton.Size = UDim2.new(0, 20, 1, 0)
+    predictionSliderButton.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    predictionSliderButton.Text = ""
+    predictionSliderButton.Parent = predictionSlider
+    predictionSliderButton.Position = UDim2.new(predictionStrength, -10, 0, 0)
+
+    local predictionSliderCorner3 = Instance.new("UICorner")
+    predictionSliderCorner3.CornerRadius = UDim.new(1, 0)
+    predictionSliderCorner3.Parent = predictionSliderButton
+
+    local fovCircleEnabled = true
+    local fovButton = Instance.new("TextButton")
+    fovButton.Size = UDim2.new(1, 0, 0, 30)
+    fovButton.Position = UDim2.new(0, 0, 0, 190)
+    fovButton.BackgroundColor3 = Color3.fromRGB(80, 200, 120)
+    fovButton.Text = "FOV Circle: ON"
+    fovButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+    fovButton.Font = Enum.Font.GothamBold
+    fovButton.TextSize = 12
+    fovButton.Parent = aimbotFrame
+
+    local fovSizeLabel = Instance.new("TextLabel")
+    fovSizeLabel.Size = UDim2.new(1, 0, 0, 20)
+    fovSizeLabel.Position = UDim2.new(0, 0, 0, 225)
+    fovSizeLabel.BackgroundTransparency = 1
+    fovSizeLabel.Text = "FOV Size: " .. FOV_SIZE
+    fovSizeLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+    fovSizeLabel.Font = Enum.Font.Gotham
+    fovSizeLabel.TextSize = 12
+    fovSizeLabel.TextXAlignment = Enum.TextXAlignment.Left
+    fovSizeLabel.Parent = aimbotFrame
+
+    local fovSlider = Instance.new("Frame")
+    fovSlider.Size = UDim2.new(1, 0, 0, 15)
+    fovSlider.Position = UDim2.new(0, 0, 0, 245)
+    fovSlider.BackgroundColor3 = Color3.fromRGB(60, 60, 65)
+    fovSlider.BorderSizePixel = 0
+    fovSlider.Parent = aimbotFrame
+
+    local fovSliderCorner = Instance.new("UICorner")
+    fovSliderCorner.CornerRadius = UDim.new(0, 4)
+    fovSliderCorner.Parent = fovSlider
+
+    local fovSliderFill = Instance.new("Frame")
+    fovSliderFill.Size = UDim2.new((FOV_SIZE - 20) / 180, 0, 1, 0)
+    fovSliderFill.BackgroundColor3 = Color3.fromRGB(80, 160, 255)
+    fovSliderFill.BorderSizePixel = 0
+    fovSliderFill.Parent = fovSlider
+
+    local fovSliderCorner2 = Instance.new("UICorner")
+    fovSliderCorner2.CornerRadius = UDim.new(0, 4)
+    fovSliderCorner2.Parent = fovSliderFill
+
+    local fovSliderButton = Instance.new("TextButton")
+    fovSliderButton.Size = UDim2.new(0, 20, 1, 0)
+    fovSliderButton.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    fovSliderButton.Text = ""
+    fovSliderButton.Parent = fovSlider
+    fovSliderButton.Position = UDim2.new((FOV_SIZE - 20) / 180, -10, 0, 0)
+
+    local fovSliderCorner3 = Instance.new("UICorner")
+    fovSliderCorner3.CornerRadius = UDim.new(1, 0)
+    fovSliderCorner3.Parent = fovSliderButton
+
+    local smoothnessLabel = Instance.new("TextLabel")
+    smoothnessLabel.Size = UDim2.new(1, 0, 0, 20)
+    smoothnessLabel.Position = UDim2.new(0, 0, 0, 270)
+    smoothnessLabel.BackgroundTransparency = 1
+    smoothnessLabel.Text = "Smoothness: " .. string.format("%.2f", SMOOTHNESS)
+    smoothnessLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+    smoothnessLabel.Font = Enum.Font.Gotham
+    smoothnessLabel.TextSize = 12
+    smoothnessLabel.TextXAlignment = Enum.TextXAlignment.Left
+    smoothnessLabel.Parent = aimbotFrame
+
+    local smoothnessSlider = Instance.new("Frame")
+    smoothnessSlider.Size = UDim2.new(1, 0, 0, 15)
+    smoothnessSlider.Position = UDim2.new(0, 0, 0, 290)
+    smoothnessSlider.BackgroundColor3 = Color3.fromRGB(60, 60, 65)
+    smoothnessSlider.BorderSizePixel = 0
+    smoothnessSlider.Parent = aimbotFrame
+
+    local smoothnessSliderCorner = Instance.new("UICorner")
+    smoothnessSliderCorner.CornerRadius = UDim.new(0, 4)
+    smoothnessSliderCorner.Parent = smoothnessSlider
+
+    local smoothnessSliderFill = Instance.new("Frame")
+    smoothnessSliderFill.Size = UDim2.new(SMOOTHNESS / 1, 0, 1, 0)
+    smoothnessSliderFill.BackgroundColor3 = Color3.fromRGB(160, 80, 255)
+    smoothnessSliderFill.BorderSizePixel = 0
+    smoothnessSliderFill.Parent = smoothnessSlider
+
+    local smoothnessSliderCorner2 = Instance.new("UICorner")
+    smoothnessSliderCorner2.CornerRadius = UDim.new(0, 4)
+    smoothnessSliderCorner2.Parent = smoothnessSliderFill
+
+    local smoothnessSliderButton = Instance.new("TextButton")
+    smoothnessSliderButton.Size = UDim2.new(0, 20, 1, 0)
+    smoothnessSliderButton.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    smoothnessSliderButton.Text = ""
+    smoothnessSliderButton.Parent = smoothnessSlider
+    smoothnessSliderButton.Position = UDim2.new(SMOOTHNESS / 1, -10, 0, 0)
+
+    local smoothnessSliderCorner3 = Instance.new("UICorner")
+    smoothnessSliderCorner3.CornerRadius = UDim.new(1, 0)
+    smoothnessSliderCorner3.Parent = smoothnessSliderButton
+
+    local crosshairColorLabel = Instance.new("TextLabel")
+    crosshairColorLabel.Size = UDim2.new(1, 0, 0, 20)
+    crosshairColorLabel.Position = UDim2.new(0, 0, 0, 315)
+    crosshairColorLabel.BackgroundTransparency = 1
+    crosshairColorLabel.Text = "Crosshair Color:"
+    crosshairColorLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+    crosshairColorLabel.Font = Enum.Font.Gotham
+    crosshairColorLabel.TextSize = 12
+    crosshairColorLabel.TextXAlignment = Enum.TextXAlignment.Left
+    crosshairColorLabel.Parent = aimbotFrame
+
+    local crosshairColorPreview = Instance.new("Frame")
+    crosshairColorPreview.Size = UDim2.new(0, 50, 0, 25)
+    crosshairColorPreview.Position = UDim2.new(0, 0, 0, 335)
+    crosshairColorPreview.BackgroundColor3 = CROSSHAIR_COLOR
+    crosshairColorPreview.BorderSizePixel = 0
+    crosshairColorPreview.Parent = aimbotFrame
+
+    local crosshairColorCorner = Instance.new("UICorner")
+    crosshairColorCorner.CornerRadius = UDim.new(0, 4)
+    crosshairColorCorner.Parent = crosshairColorPreview
+
+    local crosshairColorButton = Instance.new("TextButton")
+    crosshairColorButton.Size = UDim2.new(0, 80, 0, 25)
+    crosshairColorButton.Position = UDim2.new(0, 60, 0, 335)
+    crosshairColorButton.BackgroundColor3 = Color3.fromRGB(80, 120, 200)
+    crosshairColorButton.Text = "Change Color"
+    crosshairColorButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+    crosshairColorButton.Font = Enum.Font.GothamBold
+    crosshairColorButton.TextSize = 11
+    crosshairColorButton.Parent = aimbotFrame
+
+    local crosshairColorCorner2 = Instance.new("UICorner")
+    crosshairColorCorner2.CornerRadius = UDim.new(0, 4)
+    crosshairColorCorner2.Parent = crosshairColorButton
+
+    -- Add Freeze Target Button to Aimbot Tab
+    local freezeButton = Instance.new("TextButton")
+    freezeButton.Size = UDim2.new(1, 0, 0, 30)
+    freezeButton.Position = UDim2.new(0, 0, 0, 370)
+    freezeButton.BackgroundColor3 = Color3.fromRGB(80, 160, 255)
+    freezeButton.Text = "FREEZE TARGET: READY (G)"
+    freezeButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+    freezeButton.Font = Enum.Font.GothamBold
+    freezeButton.TextSize = 12
+    freezeButton.Parent = aimbotFrame
+
+    local statusLabel = Instance.new("TextLabel")
+    statusLabel.Size = UDim2.new(1, 0, 0, 20)
+    statusLabel.Position = UDim2.new(0, 0, 1, -25)
+    statusLabel.BackgroundTransparency = 1
+    statusLabel.Text = "Status: Ready"
+    statusLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+    statusLabel.Font = Enum.Font.Gotham
+    statusLabel.TextSize = 12
+    statusLabel.TextXAlignment = Enum.TextXAlignment.Left
+    statusLabel.Parent = aimbotFrame
+
+    -- === PLAYER ESP CONTROLS ===
+    local espFrame = Instance.new("Frame")
+    espFrame.Size = UDim2.new(1, 0, 1, 0)
+    espFrame.BackgroundTransparency = 1
+    espFrame.Visible = false
+    espFrame.Parent = contentFrame
+
+    local espToggles = {
+        ShowBoxes = true,
+        ShowSkeleton = true,
+        ShowNames = true,
+        ShowDistance = true,
+        ShowHealth = true,
+        ShowEnemiesOnly = false
+    }
+
+    local function createESPToggle(name, order)
+        local btn = Instance.new("TextButton")
+        btn.Size = UDim2.new(1, 0, 0, 26)
+        btn.Position = UDim2.new(0, 0, 0, order * 30)
+        btn.BackgroundColor3 = Color3.fromRGB(80, 200, 140)
+        btn.Text = name .. ": ON"
+        btn.TextColor3 = Color3.new(0, 0, 0)
+        btn.Font = Enum.Font.GothamBold
+        btn.TextSize = 12
+        btn.AutoButtonColor = false
+        btn.Parent = espFrame
+        
+        local btnCorner = Instance.new("UICorner")
+        btnCorner.CornerRadius = UDim.new(0, 4)
+        btnCorner.Parent = btn
+        
+        btn.MouseButton1Click:Connect(function()
+            espToggles[name] = not espToggles[name]
+            if espToggles[name] then
+                btn.Text = name .. ": ON"
+                btn.BackgroundColor3 = Color3.fromRGB(80, 200, 140)
+                btn.TextColor3 = Color3.new(0, 0, 0)
+            else
+                btn.Text = name .. ": OFF"
+                btn.BackgroundColor3 = Color3.fromRGB(90, 90, 95)
+                btn.TextColor3 = Color3.new(1, 1, 1)
+            end
+        end)
+        
+        return btn
+    end
+
+    createESPToggle("ShowBoxes", 0)
+    createESPToggle("ShowSkeleton", 1)
+    createESPToggle("ShowNames", 2)
+    createESPToggle("ShowDistance", 3)
+    createESPToggle("ShowHealth", 4)
+    createESPToggle("ShowEnemiesOnly", 5)
+
+    local skeletonColorLabel = Instance.new("TextLabel")
+    skeletonColorLabel.Size = UDim2.new(1, 0, 0, 20)
+    skeletonColorLabel.Position = UDim2.new(0, 0, 0, 180)
+    skeletonColorLabel.BackgroundTransparency = 1
+    skeletonColorLabel.Text = "Skeleton Color:"
+    skeletonColorLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+    skeletonColorLabel.Font = Enum.Font.Gotham
+    skeletonColorLabel.TextSize = 12
+    skeletonColorLabel.TextXAlignment = Enum.TextXAlignment.Left
+    skeletonColorLabel.Parent = espFrame
+
+    local skeletonColorPreview = Instance.new("Frame")
+    skeletonColorPreview.Size = UDim2.new(0, 50, 0, 25)
+    skeletonColorPreview.Position = UDim2.new(0, 0, 0, 200)
+    skeletonColorPreview.BackgroundColor3 = SKELETON_COLOR
+    skeletonColorPreview.BorderSizePixel = 0
+    skeletonColorPreview.Parent = espFrame
+
+    local skeletonColorCorner = Instance.new("UICorner")
+    skeletonColorCorner.CornerRadius = UDim.new(0, 4)
+    skeletonColorCorner.Parent = skeletonColorPreview
+
+    local skeletonColorButton = Instance.new("TextButton")
+    skeletonColorButton.Size = UDim2.new(0, 80, 0, 25)
+    skeletonColorButton.Position = UDim2.new(0, 60, 0, 200)
+    skeletonColorButton.BackgroundColor3 = Color3.fromRGB(80, 120, 200)
+    skeletonColorButton.Text = "Change Color"
+    skeletonColorButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+    skeletonColorButton.Font = Enum.Font.GothamBold
+    skeletonColorButton.TextSize = 11
+    skeletonColorButton.Parent = espFrame
+
+    local skeletonColorCorner2 = Instance.new("UICorner")
+    skeletonColorCorner2.CornerRadius = UDim.new(0, 4)
+    skeletonColorCorner2.Parent = skeletonColorButton
+
+    -- === NPC ESP CONTROLS ===
+    local npcFrame = Instance.new("Frame")
+    npcFrame.Size = UDim2.new(1, 0, 1, 0)
+    npcFrame.BackgroundTransparency = 1
+    npcFrame.Visible = false
+    npcFrame.Parent = contentFrame
+
+    local npcToggles = {
+        ShowNPCs = true,
+        ShowBosses = true,
+        ShowNPCNames = true,
+        ShowNPCDistance = true,
+        ShowNPCHealth = true,
+        ShowNPCSkeletons = true
+    }
+
+    local function createNPCToggle(name, order)
+        local btn = Instance.new("TextButton")
+        btn.Size = UDim2.new(1, 0, 0, 26)
+        btn.Position = UDim2.new(0, 0, 0, order * 30)
+        btn.BackgroundColor3 = Color3.fromRGB(80, 200, 140)
+        btn.Text = name .. ": ON"
+        btn.TextColor3 = Color3.new(0, 0, 0)
+        btn.Font = Enum.Font.GothamBold
+        btn.TextSize = 12
+        btn.AutoButtonColor = false
+        btn.Parent = npcFrame
+        
+        local btnCorner = Instance.new("UICorner")
+        btnCorner.CornerRadius = UDim.new(0, 4)
+        btnCorner.Parent = btn
+        
+        btn.MouseButton1Click:Connect(function()
+            npcToggles[name] = not npcToggles[name]
+            if npcToggles[name] then
+                btn.Text = name .. ": ON"
+                btn.BackgroundColor3 = Color3.fromRGB(80, 200, 140)
+                btn.TextColor3 = Color3.new(0, 0, 0)
+            else
+                btn.Text = name .. ": OFF"
+                btn.BackgroundColor3 = Color3.fromRGB(90, 90, 95)
+                btn.TextColor3 = Color3.new(1, 1, 1)
+            end
+        end)
+        
+        return btn
+    end
+
+    createNPCToggle("ShowNPCs", 0)
+    createNPCToggle("ShowBosses", 1)
+    createNPCToggle("ShowNPCNames", 2)
+    createNPCToggle("ShowNPCDistance", 3)
+    createNPCToggle("ShowNPCHealth", 4)
+    createNPCToggle("ShowNPCSkeletons", 5)
+
+    local npcColorLabel = Instance.new("TextLabel")
+    npcColorLabel.Size = UDim2.new(1, 0, 0, 20)
+    npcColorLabel.Position = UDim2.new(0, 0, 0, 180)
+    npcColorLabel.BackgroundTransparency = 1
+    npcColorLabel.Text = "NPC Color:"
+    npcColorLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+    npcColorLabel.Font = Enum.Font.Gotham
+    npcColorLabel.TextSize = 12
+    npcColorLabel.TextXAlignment = Enum.TextXAlignment.Left
+    npcColorLabel.Parent = npcFrame
+
+    local npcColorPreview = Instance.new("Frame")
+    npcColorPreview.Size = UDim2.new(0, 50, 0, 25)
+    npcColorPreview.Position = UDim2.new(0, 0, 0, 200)
+    npcColorPreview.BackgroundColor3 = NPC_COLOR
+    npcColorPreview.BorderSizePixel = 0
+    npcColorPreview.Parent = npcFrame
+
+    local npcColorCorner = Instance.new("UICorner")
+    npcColorCorner.CornerRadius = UDim.new(0, 4)
+    npcColorCorner.Parent = npcColorPreview
+
+    local npcColorButton = Instance.new("TextButton")
+    npcColorButton.Size = UDim2.new(0, 80, 0, 25)
+    npcColorButton.Position = UDim2.new(0, 60, 0, 200)
+    npcColorButton.BackgroundColor3 = Color3.fromRGB(80, 120, 200)
+    npcColorButton.Text = "Change Color"
+    npcColorButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+    npcColorButton.Font = Enum.Font.GothamBold
+    npcColorButton.TextSize = 11
+    npcColorButton.Parent = npcFrame
+
+    local npcColorCorner2 = Instance.new("UICorner")
+    npcColorCorner2.CornerRadius = UDim.new(0, 4)
+    npcColorCorner2.Parent = npcColorButton
+
+    local bossColorLabel = Instance.new("TextLabel")
+    bossColorLabel.Size = UDim2.new(1, 0, 0, 20)
+    bossColorLabel.Position = UDim2.new(0, 0, 0, 230)
+    bossColorLabel.BackgroundTransparency = 1
+    bossColorLabel.Text = "Boss Color:"
+    bossColorLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+    bossColorLabel.Font = Enum.Font.Gotham
+    bossColorLabel.TextSize = 12
+    bossColorLabel.TextXAlignment = Enum.TextXAlignment.Left
+    bossColorLabel.Parent = npcFrame
+
+    local bossColorPreview = Instance.new("Frame")
+    bossColorPreview.Size = UDim2.new(0, 50, 0, 25)
+    bossColorPreview.Position = UDim2.new(0, 0, 0, 250)
+    bossColorPreview.BackgroundColor3 = BOSS_COLOR
+    bossColorPreview.BorderSizePixel = 0
+    bossColorPreview.Parent = npcFrame
+
+    local bossColorCorner = Instance.new("UICorner")
+    bossColorCorner.CornerRadius = UDim.new(0, 4)
+    bossColorCorner.Parent = bossColorPreview
+
+    local bossColorButton = Instance.new("TextButton")
+    bossColorButton.Size = UDim2.new(0, 80, 0, 25)
+    bossColorButton.Position = UDim2.new(0, 60, 0, 250)
+    bossColorButton.BackgroundColor3 = Color3.fromRGB(80, 120, 200)
+    bossColorButton.Text = "Change Color"
+    bossColorButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+    bossColorButton.Font = Enum.Font.GothamBold
+    bossColorButton.TextSize = 11
+    bossColorButton.Parent = npcFrame
+
+    local bossColorCorner2 = Instance.new("UICorner")
+    bossColorCorner2.CornerRadius = UDim.new(0, 4)
+    bossColorCorner2.Parent = bossColorButton
+
+    -- === WORLD CONTROLS ===
+    local worldFrame = Instance.new("Frame")
+    worldFrame.Size = UDim2.new(1, 0, 1, 0)
+    worldFrame.BackgroundTransparency = 1
+    worldFrame.Visible = false
+    worldFrame.Parent = contentFrame
+
+    -- Night Bright Toggle
+    local nightBrightButton = Instance.new("TextButton")
+    nightBrightButton.Size = UDim2.new(1, 0, 0, 35)
+    nightBrightButton.Position = UDim2.new(0, 0, 0, 0)
+    nightBrightButton.BackgroundColor3 = Color3.fromRGB(200, 60, 60)
+    nightBrightButton.Text = "NIGHT BRIGHT: DISABLED"
+    nightBrightButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+    nightBrightButton.Font = Enum.Font.GothamBold
+    nightBrightButton.TextSize = 14
+    nightBrightButton.Parent = worldFrame
+
+    -- Night Bright Intensity Slider
+    local intensityLabel = Instance.new("TextLabel")
+    intensityLabel.Size = UDim2.new(1, 0, 0, 20)
+    intensityLabel.Position = UDim2.new(0, 0, 0, 40)
+    intensityLabel.BackgroundTransparency = 1
+    intensityLabel.Text = "Brightness: " .. string.format("%.1f", nightBrightIntensity)
+    intensityLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+    intensityLabel.Font = Enum.Font.Gotham
+    intensityLabel.TextSize = 12
+    intensityLabel.TextXAlignment = Enum.TextXAlignment.Left
+    intensityLabel.Parent = worldFrame
+
+    local intensitySlider = Instance.new("Frame")
+    intensitySlider.Size = UDim2.new(1, 0, 0, 15)
+    intensitySlider.Position = UDim2.new(0, 0, 0, 60)
+    intensitySlider.BackgroundColor3 = Color3.fromRGB(60, 60, 65)
+    intensitySlider.BorderSizePixel = 0
+    intensitySlider.Parent = worldFrame
+
+    local intensitySliderCorner = Instance.new("UICorner")
+    intensitySliderCorner.CornerRadius = UDim.new(0, 4)
+    intensitySliderCorner.Parent = intensitySlider
+
+    local intensitySliderFill = Instance.new("Frame")
+    intensitySliderFill.Size = UDim2.new(nightBrightIntensity / 3, 0, 1, 0)
+    intensitySliderFill.BackgroundColor3 = Color3.fromRGB(255, 200, 50)
+    intensitySliderFill.BorderSizePixel = 0
+    intensitySliderFill.Parent = intensitySlider
+
+    local intensitySliderCorner2 = Instance.new("UICorner")
+    intensitySliderCorner2.CornerRadius = UDim.new(0, 4)
+    intensitySliderCorner2.Parent = intensitySliderFill
+
+    local intensitySliderButton = Instance.new("TextButton")
+    intensitySliderButton.Size = UDim2.new(0, 20, 1, 0)
+    intensitySliderButton.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    intensitySliderButton.Text = ""
+    intensitySliderButton.Parent = intensitySlider
+    intensitySliderButton.Position = UDim2.new(nightBrightIntensity / 3, -10, 0, 0)
+
+    local intensitySliderCorner3 = Instance.new("UICorner")
+    intensitySliderCorner3.CornerRadius = UDim.new(1, 0)
+    intensitySliderCorner3.Parent = intensitySliderButton
+
+    local worldStatusLabel = Instance.new("TextLabel")
+    worldStatusLabel.Size = UDim2.new(1, 0, 0, 20)
+    worldStatusLabel.Position = UDim2.new(0, 0, 1, -25)
+    worldStatusLabel.BackgroundTransparency = 1
+    worldStatusLabel.Text = "World: Normal"
+    worldStatusLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+    worldStatusLabel.Font = Enum.Font.Gotham
+    worldStatusLabel.TextSize = 12
+    worldStatusLabel.TextXAlignment = Enum.TextXAlignment.Left
+    worldStatusLabel.Parent = worldFrame
+
+    -- Add rounded corners to all buttons
+    local function addButtonCorners(button)
+        local corner = Instance.new("UICorner")
+        corner.CornerRadius = UDim.new(0, 4)
+        corner.Parent = button
+    end
+
+    addButtonCorners(aimbotButton)
+    addButtonCorners(targetButton)
+    addButtonCorners(targetTypeButton)
+    addButtonCorners(predictionButton)
+    addButtonCorners(fovButton)
+    addButtonCorners(crosshairColorButton)
+    addButtonCorners(skeletonColorButton)
+    addButtonCorners(npcColorButton)
+    addButtonCorners(bossColorButton)
+    addButtonCorners(nightBrightButton)
+    addButtonCorners(freezeButton)
+
+    -- === VISUAL ELEMENTS ===
+    local camera = workspace.CurrentCamera
+
+    local fovCircle = Drawing.new("Circle")
+    fovCircle.Visible = fovCircleEnabled
+    fovCircle.Color = Color3.fromRGB(255, 255, 255)
+    fovCircle.Thickness = 2
+    fovCircle.NumSides = 64
+    fovCircle.Radius = FOV_SIZE
+    fovCircle.Filled = false
+    fovCircle.Transparency = 0.5
+    fovCircle.Position = Vector2.new(camera.ViewportSize.X / 2, camera.ViewportSize.Y / 2)
+
+    local crosshairLines = {}
+    for i = 1, 4 do
+        local line = Drawing.new("Line")
+        line.Color = CROSSHAIR_COLOR
+        line.Thickness = 1.5
+        line.Visible = true
+        table.insert(crosshairLines, line)
+    end
+
+    local targetIndicator = Drawing.new("Circle")
+    targetIndicator.Color = Color3.fromRGB(255, 50, 50)
+    targetIndicator.Thickness = 2
+    targetIndicator.Radius = 8
+    targetIndicator.Filled = false
+    targetIndicator.Visible = false
+
+    local playerData = {}
+    local npcData = {}
+    local SKELETON_PAIRS = {
+        {"Head", "UpperTorso"},
+        {"UpperTorso", "LowerTorso"},
+        {"LowerTorso", "LeftUpperLeg"},
+        {"LowerTorso", "RightUpperLeg"},
+        {"LeftUpperLeg", "LeftLowerLeg"},
+        {"RightUpperLeg", "RightLowerLeg"},
+        {"LeftLowerLeg", "LeftFoot"},
+        {"RightLowerLeg", "RightFoot"},
+        {"UpperTorso", "LeftUpperArm"},
+        {"UpperTorso", "RightUpperArm"},
+        {"LeftUpperArm", "LeftLowerArm"},
+        {"RightUpperArm", "RightLowerArm"},
+        {"LeftLowerArm", "LeftHand"},
+        {"RightLowerArm", "RightHand"}
+    }
+
+    -- === COLOR PICKER FUNCTION ===
+    local function createColorPicker(currentColor, callback)
+        local colorPickerGui = Instance.new("ScreenGui")
+        colorPickerGui.Name = "ColorPickerGui"
+        colorPickerGui.IgnoreGuiInset = true
+        colorPickerGui.ResetOnSpawn = false
+        colorPickerGui.Parent = playerGui
+        
+        local overlay = Instance.new("Frame")
+        overlay.Size = UDim2.new(1, 0, 1, 0)
+        overlay.BackgroundColor3 = Color3.new(0, 0, 0)
+        overlay.BackgroundTransparency = 0.3
+        overlay.Parent = colorPickerGui
+        
+        local colorPickerFrame = Instance.new("Frame")
+        colorPickerFrame.Size = UDim2.new(0, 300, 0, 200)
+        colorPickerFrame.Position = UDim2.new(0.5, -150, 0.5, -100)
+        colorPickerFrame.BackgroundColor3 = Color3.fromRGB(40, 40, 45)
+        colorPickerFrame.BorderSizePixel = 0
+        colorPickerFrame.Parent = colorPickerGui
+        
+        local frameCorner = Instance.new("UICorner")
+        frameCorner.CornerRadius = UDim.new(0, 8)
+        frameCorner.Parent = colorPickerFrame
+        
+        local title = Instance.new("TextLabel")
+        title.Size = UDim2.new(1, 0, 0, 30)
+        title.BackgroundTransparency = 1
+        title.Text = "Choose Color"
+        title.TextColor3 = Color3.new(1, 1, 1)
+        title.Font = Enum.Font.GothamBold
+        title.TextSize = 16
+        title.Parent = colorPickerFrame
+        
+        local sliders = {}
+        local colorValues = {currentColor.R * 255, currentColor.G * 255, currentColor.B * 255}
+        local colorNames = {"Red", "Green", "Blue"}
+        
+        for i = 1, 3 do
+            local label = Instance.new("TextLabel")
+            label.Size = UDim2.new(1, -20, 0, 20)
+            label.Position = UDim2.new(0, 10, 0, 30 + (i * 30))
+            label.BackgroundTransparency = 1
+            label.Text = colorNames[i] .. ": " .. math.floor(colorValues[i])
+            label.TextColor3 = Color3.new(1, 1, 1)
+            label.Font = Enum.Font.Gotham
+            label.TextSize = 12
+            label.TextXAlignment = Enum.TextXAlignment.Left
+            label.Parent = colorPickerFrame
+            
+            local slider = Instance.new("Frame")
+            slider.Size = UDim2.new(1, -20, 0, 15)
+            slider.Position = UDim2.new(0, 10, 0, 50 + (i * 30))
+            slider.BackgroundColor3 = Color3.fromRGB(60, 60, 65)
+            slider.BorderSizePixel = 0
+            slider.Parent = colorPickerFrame
+            
+            local sliderCorner = Instance.new("UICorner")
+            sliderCorner.CornerRadius = UDim.new(0, 4)
+            sliderCorner.Parent = slider
+            
+            local sliderFill = Instance.new("Frame")
+            sliderFill.Size = UDim2.new(colorValues[i] / 255, 0, 1, 0)
+            sliderFill.BackgroundColor3 = Color3.fromRGB(
+                i == 1 and 255 or 0,
+                i == 2 and 255 or 0,
+                i == 3 and 255 or 0
+            )
+            sliderFill.BorderSizePixel = 0
+            sliderFill.Parent = slider
+            
+            local fillCorner = Instance.new("UICorner")
+            fillCorner.CornerRadius = UDim.new(0, 4)
+            fillCorner.Parent = sliderFill
+            
+            local sliderButton = Instance.new("TextButton")
+            sliderButton.Size = UDim2.new(0, 20, 1, 0)
+            sliderButton.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+            sliderButton.Text = ""
+            sliderButton.Position = UDim2.new(colorValues[i] / 255, -10, 0, 0)
+            sliderButton.Parent = slider
+            
+            local buttonCorner = Instance.new("UICorner")
+            buttonCorner.CornerRadius = UDim.new(1, 0)
+            buttonCorner.Parent = sliderButton
+            
+            sliders[i] = {
+                label = label,
+                slider = slider,
+                fill = sliderFill,
+                button = sliderButton,
+                value = colorValues[i]
+            }
+        end
+        
+        local preview = Instance.new("Frame")
+        preview.Size = UDim2.new(0, 80, 0, 40)
+        preview.Position = UDim2.new(0.5, -40, 0, 150)
+        preview.BackgroundColor3 = currentColor
+        preview.BorderSizePixel = 0
+        preview.Parent = colorPickerFrame
+        
+        local previewCorner = Instance.new("UICorner")
+        previewCorner.CornerRadius = UDim.new(0, 4)
+        previewCorner.Parent = preview
+        
+        local confirmButton = Instance.new("TextButton")
+        confirmButton.Size = UDim2.new(0, 120, 0, 30)
+        confirmButton.Position = UDim2.new(0.5, -130, 0, 160)
+        confirmButton.BackgroundColor3 = Color3.fromRGB(80, 200, 120)
+        confirmButton.Text = "Confirm"
+        confirmButton.TextColor3 = Color3.new(1, 1, 1)
+        confirmButton.Font = Enum.Font.GothamBold
+        confirmButton.TextSize = 12
+        confirmButton.Parent = colorPickerFrame
+        
+        local confirmCorner = Instance.new("UICorner")
+        confirmCorner.CornerRadius = UDim.new(0, 4)
+        confirmCorner.Parent = confirmButton
+        
+        local cancelButton = Instance.new("TextButton")
+        cancelButton.Size = UDim2.new(0, 120, 0, 30)
+        cancelButton.Position = UDim2.new(0.5, 10, 0, 160)
+        cancelButton.BackgroundColor3 = Color3.fromRGB(200, 60, 60)
+        cancelButton.Text = "Cancel"
+        cancelButton.TextColor3 = Color3.new(1, 1, 1)
+        cancelButton.Font = Enum.Font.GothamBold
+        cancelButton.TextSize = 12
+        cancelButton.Parent = colorPickerFrame
+        
+        local cancelCorner = Instance.new("UICorner")
+        cancelCorner.CornerRadius = UDim.new(0, 4)
+        cancelCorner.Parent = cancelButton
+        
+        local draggingSlider = nil
+        
+        local function updateColor()
+            local newColor = Color3.fromRGB(sliders[1].value, sliders[2].value, sliders[3].value)
+            preview.BackgroundColor3 = newColor
+        end
+        
+        local function startDragging(sliderIndex)
+            draggingSlider = sliderIndex
+        end
+        
+        UserInputService.InputEnded:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1 then
+                draggingSlider = nil
+            end
+        end)
+        
+        UserInputService.InputChanged:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseMovement and draggingSlider then
+                local sliderData = sliders[draggingSlider]
+                local mousePos = UserInputService:GetMouseLocation()
+                local sliderAbsPos = sliderData.slider.AbsolutePosition.X
+                local sliderWidth = sliderData.slider.AbsoluteSize.X
+                local relativeX = math.clamp(mousePos.X - sliderAbsPos, 0, sliderWidth)
+                
+                local value = math.floor((relativeX / sliderWidth) * 255)
+                sliderData.value = value
+                sliderData.label.Text = colorNames[draggingSlider] .. ": " .. value
+                sliderData.fill.Size = UDim2.new(value / 255, 0, 1, 0)
+                sliderData.button.Position = UDim2.new(value / 255, -10, 0, 0)
+                updateColor()
+            end
+        end)
+        
+        for i = 1, 3 do
+            sliders[i].button.MouseButton1Down:Connect(function()
+                startDragging(i)
+            end)
+        end
+        
+        confirmButton.MouseButton1Click:Connect(function()
+            local newColor = Color3.fromRGB(sliders[1].value, sliders[2].value, sliders[3].value)
+            callback(newColor)
+            colorPickerGui:Destroy()
+        end)
+        
+        cancelButton.MouseButton1Click:Connect(function()
+            colorPickerGui:Destroy()
+        end)
+        
+        overlay.MouseButton1Click:Connect(function()
+            colorPickerGui:Destroy()
+        end)
+    end
+
+    -- === AIMBOT SYSTEM ===
+    local currentTarget = nil
+    local currentTargetIsNPC = false
+    local isAiming = false
+    local guiVisible = true
+
+    local fovSliderDragging = false
+    local smoothnessSliderDragging = false
+    local predictionSliderDragging = false
+    local intensitySliderDragging = false
+
+    local function worldToScreen(v3)
+        local v2, onScreen = camera:WorldToViewportPoint(v3)
+        return Vector2.new(v2.X, v2.Y), onScreen and v2.Z > 0
+    end
+
+    -- === MODIFIED FIND BEST TARGET FUNCTION ===
+    local function findBestTarget()
+        local bestTarget = nil
+        local bestScore = math.huge
+        local bestIsNPC = false
+        local localCharacter = LocalPlayer.Character
+        local localRoot = localCharacter and localCharacter:FindFirstChild("HumanoidRootPart")
+        
+        if not localRoot then return nil end
+        
+        local cameraCFrame = camera.CFrame
+        local screenCenter = Vector2.new(camera.ViewportSize.X / 2, camera.ViewportSize.Y / 2)
+        
+        -- Check players if target type is Players or Both
+        if currentTargetType == 1 or currentTargetType == 3 then
+            for _, player in ipairs(Players:GetPlayers()) do
+                if player == LocalPlayer then continue end
+                
+                local character = player.Character
+                if not character then continue end
+                
+                local humanoid = character:FindFirstChildOfClass("Humanoid")
+                if not humanoid or humanoid.Health <= 0 then continue end
+                
+                local targetPart = character:FindFirstChild(targetModes[currentTargetMode])
+                if not targetPart then continue end
+                
+                local distance = (localRoot.Position - targetPart.Position).Magnitude
+                if distance > MAX_AIM_DISTANCE then continue end
+                
+                local targetScreenPos, onScreen = camera:WorldToViewportPoint(targetPart.Position)
+                if not onScreen then continue end
+                
+                local screenPos = Vector2.new(targetScreenPos.X, targetScreenPos.Y)
+                local distanceFromCenter = (screenPos - screenCenter).Magnitude
+                
+                if distanceFromCenter > FOV_SIZE then continue end
+                
+                local score = distanceFromCenter + (distance / 10)
+                if score < bestScore then
+                    bestScore = score
+                    bestTarget = player
+                    bestIsNPC = false
+                end
+            end
+        end
+        
+        -- Check NPCs if target type is NPCs or Both
+        if currentTargetType == 2 or currentTargetType == 3 then
+            for model, data in pairs(npcData) do
+                if not model.Parent then continue end
+                
+                local humanoid = model:FindFirstChildOfClass("Humanoid")
+                local targetPart = model:FindFirstChild(targetModes[currentTargetMode])
+                
+                if humanoid and targetPart and humanoid.Health > 0 then
+                    local distance = (localRoot.Position - targetPart.Position).Magnitude
+                    if distance > MAX_AIM_DISTANCE then continue end
+                    
+                    local targetScreenPos, onScreen = camera:WorldToViewportPoint(targetPart.Position)
+                    if not onScreen then continue end
+                    
+                    local screenPos = Vector2.new(targetScreenPos.X, targetScreenPos.Y)
+                    local distanceFromCenter = (screenPos - screenCenter).Magnitude
+                    
+                    if distanceFromCenter > FOV_SIZE then continue end
+                    
+                    local score = distanceFromCenter + (distance / 10)
+                    if score < bestScore then
+                        bestScore = score
+                        bestTarget = model
+                        bestIsNPC = true
+                    end
+                end
+            end
+        end
+        
+        return bestTarget, bestIsNPC
+    end
+
+    -- === MODIFIED AIM AT TARGET FUNCTION WITH PREDICTION ===
+    local function aimAtTarget()
+        if currentTarget then
+            local targetPart
+            local targetPosition
+            
+            if currentTargetIsNPC then
+                -- NPC target
+                targetPart = currentTarget:FindFirstChild(targetModes[currentTargetMode])
+                if targetPart then
+                    -- Apply prediction to NPC targets
+                    local bulletSpeed = getBulletSpeed()
+                    targetPosition = calculatePrediction(targetPart, bulletSpeed)
+                end
+            else
+                -- Player target
+                local character = currentTarget.Character
+                if character then
+                    targetPart = character:FindFirstChild(targetModes[currentTargetMode])
+                    if targetPart then
+                        -- Apply prediction to player targets
+                        local bulletSpeed = getBulletSpeed()
+                        targetPosition = calculatePrediction(targetPart, bulletSpeed)
+                    end
+                end
+            end
+            
+            if targetPart and targetPosition then
+                local cameraCFrame = camera.CFrame
+                local direction = (targetPosition - cameraCFrame.Position).Unit
+                local currentLook = cameraCFrame.LookVector
+                local smoothedLook = currentLook:Lerp(direction, SMOOTHNESS)
+                
+                local newCFrame = CFrame.lookAt(cameraCFrame.Position, cameraCFrame.Position + smoothedLook)
+                camera.CFrame = newCFrame
+                
+                local targetScreenPos, onScreen = camera:WorldToViewportPoint(targetPosition)
+                if onScreen then
+                    targetIndicator.Visible = true
+                    targetIndicator.Position = Vector2.new(targetScreenPos.X, targetScreenPos.Y)
+                    targetIndicator.Color = currentTargetIsNPC and NPC_COLOR or Color3.fromRGB(255, 50, 50)
+                else
+                    targetIndicator.Visible = false
+                end
+                
+                return true
+            end
+        end
+        targetIndicator.Visible = false
+        return false
+    end
+
+    local function createDrawingObject(type, properties)
+        local obj = Drawing.new(type)
+        for prop, value in pairs(properties) do
+            obj[prop] = value
+        end
+        return obj
+    end
+
+    -- === IMPROVED BOX CALCULATION ===
+    local function calculateBoundingBox(character)
+        local minX, maxX, minY, maxY, minZ, maxZ = math.huge, -math.huge, math.huge, -math.huge, math.huge, -math.huge
+        local parts = {}
+        
+        -- Get all visible parts
+        for _, partName in ipairs({"Head", "UpperTorso", "LowerTorso", "LeftUpperArm", "RightUpperArm", "LeftLowerArm", "RightLowerArm", "LeftHand", "RightHand", "LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg", "LeftFoot", "RightFoot"}) do
+            local part = character:FindFirstChild(partName)
+            if part then
+                table.insert(parts, part)
+            end
+        end
+        
+        if #parts == 0 then return nil end
+        
+        -- Calculate bounding box in world space
+        for _, part in ipairs(parts) do
+            local cf = part.CFrame
+            local size = part.Size
+            local corners = {
+                cf * CFrame.new(size.X/2, size.Y/2, size.Z/2),
+                cf * CFrame.new(-size.X/2, size.Y/2, size.Z/2),
+                cf * CFrame.new(size.X/2, -size.Y/2, size.Z/2),
+                cf * CFrame.new(size.X/2, size.Y/2, -size.Z/2),
+                cf * CFrame.new(-size.X/2, -size.Y/2, size.Z/2),
+                cf * CFrame.new(size.X/2, -size.Y/2, -size.Z/2),
+                cf * CFrame.new(-size.X/2, size.Y/2, -size.Z/2),
+                cf * CFrame.new(-size.X/2, -size.Y/2, -size.Z/2)
+            }
+            
+            for _, corner in ipairs(corners) do
+                local pos = corner.Position
+                minX = math.min(minX, pos.X)
+                maxX = math.max(maxX, pos.X)
+                minY = math.min(minY, pos.Y)
+                maxY = math.max(maxY, pos.Y)
+                minZ = math.min(minZ, pos.Z)
+                maxZ = math.max(maxZ, pos.Z)
+            end
+        end
+        
+        local center = Vector3.new((minX + maxX) / 2, (minY + maxY) / 2, (minZ + maxZ) / 2)
+        local size = Vector3.new(maxX - minX, maxY - minY, maxZ - minZ)
+        
+        return center, size
+    end
+
+    -- === PLAYER ESP SYSTEM ===
+    local function setupPlayerESP(plr)
+        if playerData[plr] then return end
+        
+        local data = {
+            boxLines = {},
+            skeletonLines = {},
+            textObjects = {},
+            connected = true
+        }
+        
+        playerData[plr] = data
+        
+        for i = 1, 4 do
+            local line = createDrawingObject("Line", {
+                Color = Color3.fromRGB(255, 255, 255),
+                Thickness = 2,
+                Visible = false
+            })
+            table.insert(data.boxLines, line)
+        end
+        
+        for i = 1, #SKELETON_PAIRS do
+            local line = createDrawingObject("Line", {
+                Color = SKELETON_COLOR,
+                Thickness = 2,
+                Visible = false
+            })
+            table.insert(data.skeletonLines, line)
+        end
+        
+        data.nameText = createDrawingObject("Text", {
+            Color = Color3.fromRGB(255, 255, 255),
+            Size = 18,
+            Center = true,
+            Outline = true,
+            Visible = false
+        })
+        
+        data.distText = createDrawingObject("Text", {
+            Color = Color3.fromRGB(255, 255, 255),
+            Size = 16,
+            Center = true,
+            Outline = true,
+            Visible = false
+        })
+        
+        data.healthText = createDrawingObject("Text", {
+            Color = Color3.fromRGB(255, 255, 255),
+            Size = 16,
+            Center = true,
+            Outline = true,
+            Visible = false
+        })
+        
+        return data
+    end
+
+    local function removePlayerESP(plr)
+        local data = playerData[plr]
+        if data then
+            data.connected = false
+            for _, line in ipairs(data.boxLines) do line:Remove() end
+            for _, line in ipairs(data.skeletonLines) do line:Remove() end
+            for _, text in ipairs({data.nameText, data.distText, data.healthText}) do text:Remove() end
+            playerData[plr] = nil
+        end
+    end
+
+    -- === FIXED NPC DETECTION ===
+    local function isNPC(model)
+        if not model or not model:IsA("Model") then return false end
+        if not model.Parent then return false end
+        
+        local humanoid = model:FindFirstChildOfClass("Humanoid")
+        if not humanoid then return false end
+        
+        -- Check if it's a player character
+        for _, player in ipairs(Players:GetPlayers()) do
+            if player.Character == model then
+                return false
+            end
+        end
+        
+        -- Additional NPC checks - common NPC indicators
+        if model:FindFirstChild("NPC") or model:FindFirstChild("Enemy") or model:FindFirstChild("AI") then
+            return true
+        end
+        
+        -- Check name patterns common for NPCs
+        local name = model.Name:lower()
+        local npcPatterns = {"npc", "enemy", "bot", "ai", "zombie", "scav", "bandit", "raider", "soldier", "guard", "creature", "monster"}
+        
+        for _, pattern in ipairs(npcPatterns) do
+            if name:find(pattern) then
+                return true
+            end
+        end
+        
+        return true -- If it has humanoid and isn't a player, assume it's NPC
+    end
+
+    local function isBoss(model)
+        if not isNPC(model) then return false end
+        
+        local name = model.Name:lower()
+        local humanoid = model:FindFirstChildOfClass("Humanoid")
+        
+        local bossPatterns = {"boss", "king", "queen", "dragon", "titan", "giant", "monster", "guardian", "lord", "scavking", "dozer", "chieftain", "leader"}
+        
+        for _, pattern in ipairs(bossPatterns) do
+            if name:find(pattern) then
+                return true
+            end
+        end
+        
+        if humanoid and humanoid.MaxHealth > 500 then
+            return true
+        end
+        
+        return false
+    end
+
+    -- === FIXED NPC ESP SYSTEM ===
+    local function setupNPCESP(model)
+        if npcData[model] then return end
+        if not model.Parent then return end
+        
+        local isBossNPC = isBoss(model)
+        local npcColor = isBossNPC and BOSS_COLOR or NPC_COLOR
+        
+        local data = {
+            boxLines = {},
+            skeletonLines = {},
+            textObjects = {},
+            connected = true,
+            isBoss = isBossNPC,
+            color = npcColor
+        }
+        
+        npcData[model] = data
+        
+        -- Create box lines
+        for i = 1, 4 do
+            local line = Drawing.new("Line")
+            line.Color = npcColor
+            line.Thickness = 2
+            line.Visible = false
+            table.insert(data.boxLines, line)
+        end
+        
+        -- Create skeleton lines
+        for i = 1, #SKELETON_PAIRS do
+            local line = Drawing.new("Line")
+            line.Color = npcColor
+            line.Thickness = 2
+            line.Visible = false
+            table.insert(data.skeletonLines, line)
+        end
+        
+        -- Create text objects
+        data.nameText = Drawing.new("Text")
+        data.nameText.Color = npcColor
+        data.nameText.Size = 18
+        data.nameText.Center = true
+        data.nameText.Outline = true
+        data.nameText.Visible = false
+        
+        data.distText = Drawing.new("Text")
+        data.distText.Color = npcColor
+        data.distText.Size = 16
+        data.distText.Center = true
+        data.distText.Outline = true
+        data.distText.Visible = false
+        
+        data.healthText = Drawing.new("Text")
+        data.healthText.Size = 16
+        data.healthText.Center = true
+        data.healthText.Outline = true
+        data.healthText.Visible = false
+        
+        print("✅ NPC ESP Added: " .. model.Name .. (isBossNPC and " (BOSS)" or ""))
+    end
+
+    local function removeNPCESP(model)
+        local data = npcData[model]
+        if data then
+            data.connected = false
+            for _, line in ipairs(data.boxLines) do 
+                if line then 
+                    line.Visible = false
+                    line:Remove() 
+                end
+            end
+            for _, line in ipairs(data.skeletonLines) do 
+                if line then 
+                    line.Visible = false
+                    line:Remove() 
+                end
+            end
+            
+            local texts = {data.nameText, data.distText, data.healthText}
+            for _, text in ipairs(texts) do 
+                if text then 
+                    text.Visible = false
+                    text:Remove() 
+                end
+            end
+            npcData[model] = nil
+        end
+    end
+
+    -- === IMPROVED NPC DETECTION LOOP ===
+    local function scanForNPCs()
+        local foundNPCs = 0
+        
+        -- Scan all models in workspace
+        for _, model in ipairs(workspace:GetDescendants()) do
+            if isNPC(model) and not npcData[model] then
+                setupNPCESP(model)
+                foundNPCs = foundNPCs + 1
+            end
+        end
+        
+        if foundNPCs > 0 then
+            print("🔍 Found " .. foundNPCs .. " NPCs in current area")
+        end
+    end
+
+    local function cleanupNPCs()
+        local removed = 0
+        for model, data in pairs(npcData) do
+            if not model or not model.Parent then
+                removeNPCESP(model)
+                removed = removed + 1
+            else
+                local humanoid = model:FindFirstChildOfClass("Humanoid")
+                if not humanoid or humanoid.Health <= 0 then
+                    removeNPCESP(model)
+                    removed = removed + 1
+                end
+            end
+        end
+        return removed
+    end
+
+    -- === FIXED NPC ESP UPDATE ===
+    local function updateNPCESP(model, data)
+        if not data or not data.connected then return end
+        if not model or not model.Parent then 
+            removeNPCESP(model)
+            return 
+        end
+        
+        local humanoid = model:FindFirstChildOfClass("Humanoid")
+        local rootPart = model:FindFirstChild("HumanoidRootPart")
+        
+        if not humanoid or not rootPart or humanoid.Health <= 0 then
+            for _, line in ipairs(data.boxLines) do 
+                if line then line.Visible = false end
+            end
+            for _, line in ipairs(data.skeletonLines) do 
+                if line then line.Visible = false end
+            end
+            if data.nameText then data.nameText.Visible = false end
+            if data.distText then data.distText.Visible = false end
+            if data.healthText then data.healthText.Visible = false end
+            return
+        end
+        
+        -- Skip if NPC ESP is disabled
+        if (data.isBoss and not npcToggles.ShowBosses) or (not data.isBoss and not npcToggles.ShowNPCs) then
+            for _, line in ipairs(data.boxLines) do 
+                if line then line.Visible = false end
+            end
+            for _, line in ipairs(data.skeletonLines) do 
+                if line then line.Visible = false end
+            end
+            if data.nameText then data.nameText.Visible = false end
+            if data.distText then data.distText.Visible = false end
+            if data.healthText then data.healthText.Visible = false end
+            return
+        end
+        
+        -- Calculate bounding box
+        local center, size = calculateBoundingBox(model)
+        if not center then 
+            for _, line in ipairs(data.boxLines) do 
+                if line then line.Visible = false end
+            end
+            for _, line in ipairs(data.skeletonLines) do 
+                if line then line.Visible = false end
+            end
+            if data.nameText then data.nameText.Visible = false end
+            if data.distText then data.distText.Visible = false end
+            if data.healthText then data.healthText.Visible = false end
+            return
+        end
+        
+        -- Convert bounding box corners to screen space
+        local corners = {
+            Vector3.new(center.X - size.X/2, center.Y - size.Y/2, center.Z - size.Z/2),
+            Vector3.new(center.X + size.X/2, center.Y - size.Y/2, center.Z - size.Z/2),
+            Vector3.new(center.X + size.X/2, center.Y + size.Y/2, center.Z - size.Z/2),
+            Vector3.new(center.X - size.X/2, center.Y + size.Y/2, center.Z - size.Z/2),
+            Vector3.new(center.X - size.X/2, center.Y - size.Y/2, center.Z + size.Z/2),
+            Vector3.new(center.X + size.X/2, center.Y - size.Y/2, center.Z + size.Z/2),
+            Vector3.new(center.X + size.X/2, center.Y + size.Y/2, center.Z + size.Z/2),
+            Vector3.new(center.X - size.X/2, center.Y + size.Y/2, center.Z + size.Z/2)
+        }
+        
+        local screenCorners = {}
+        local allOnScreen = true
+        
+        for i, corner in ipairs(corners) do
+            local screenPos, onScreen = worldToScreen(corner)
+            screenCorners[i] = screenPos
+            if not onScreen then allOnScreen = false end
+        end
+        
+        if not allOnScreen then
+            for _, line in ipairs(data.boxLines) do 
+                if line then line.Visible = false end
+            end
+            for _, line in ipairs(data.skeletonLines) do 
+                if line then line.Visible = false end
+            end
+            if data.nameText then data.nameText.Visible = false end
+            if data.distText then data.distText.Visible = false end
+            if data.healthText then data.healthText.Visible = false end
+            return
+        end
+        
+        -- Calculate screen bounds
+        local minX, maxX, minY, maxY = math.huge, -math.huge, math.huge, -math.huge
+        for _, screenPos in ipairs(screenCorners) do
+            minX = math.min(minX, screenPos.X)
+            maxX = math.max(maxX, screenPos.X)
+            minY = math.min(minY, screenPos.Y)
+            maxY = math.max(maxY, screenPos.Y)
+        end
+        
+        local width = maxX - minX
+        local height = maxY - minY
+        local centerX = minX + width / 2
+        local bottomY = maxY
+        
+        local currentColor = data.isBoss and BOSS_COLOR or NPC_COLOR
+        data.color = currentColor
+        
+        -- Update box
+        local box = data.boxLines
+        box[1].Visible = true; box[1].From = Vector2.new(minX, minY); box[1].To = Vector2.new(maxX, minY)
+        box[2].Visible = true; box[2].From = Vector2.new(maxX, minY); box[2].To = Vector2.new(maxX, maxY)
+        box[3].Visible = true; box[3].From = Vector2.new(maxX, maxY); box[3].To = Vector2.new(minX, maxY)
+        box[4].Visible = true; box[4].From = Vector2.new(minX, maxY); box[4].To = Vector2.new(minX, minY)
+        
+        for _, line in ipairs(data.boxLines) do
+            line.Color = currentColor
+        end
+        
+        -- Update skeleton if enabled
+        if npcToggles.ShowNPCSkeletons then
+            for i, bonePair in ipairs(SKELETON_PAIRS) do
+                local part1 = model:FindFirstChild(bonePair[1])
+                local part2 = model:FindFirstChild(bonePair[2])
+                if part1 and part2 then
+                    local pos1, vis1 = worldToScreen(part1.Position)
+                    local pos2, vis2 = worldToScreen(part2.Position)
+                    if vis1 and vis2 then
+                        data.skeletonLines[i].Visible = true
+                        data.skeletonLines[i].From = pos1
+                        data.skeletonLines[i].To = pos2
+                        data.skeletonLines[i].Color = currentColor
+                    else
+                        data.skeletonLines[i].Visible = false
+                    end
+                else
+                    data.skeletonLines[i].Visible = false
+                end
+            end
+        else
+            for _, line in ipairs(data.skeletonLines) do 
+                line.Visible = false
+            end
+        end
+        
+        -- Update text info
+        local textYOffset = 0
+        
+        if npcToggles.ShowNPCNames then
+            data.nameText.Visible = true
+            local prefix = data.isBoss and "[BOSS] " or "[NPC] "
+            data.nameText.Text = prefix .. model.Name
+            data.nameText.Position = Vector2.new(centerX, minY - 25)
+            data.nameText.Color = currentColor
+            textYOffset = textYOffset + 20
+        else
+            data.nameText.Visible = false
+        end
+        
+        if npcToggles.ShowNPCHealth then
+            data.healthText.Visible = true
+            local healthPercent = math.floor((humanoid.Health / humanoid.MaxHealth) * 100)
+            local healthColor = healthPercent > 50 and Color3.fromRGB(0, 255, 0) or 
+                               healthPercent > 25 and Color3.fromRGB(255, 255, 0) or 
+                               Color3.fromRGB(255, 0, 0)
+            data.healthText.Text = healthPercent .. "% HP"
+            data.healthText.Color = healthColor
+            data.healthText.Position = Vector2.new(centerX, bottomY + 10 + textYOffset)
+            textYOffset = textYOffset + 20
+        else
+            data.healthText.Visible = false
+        end
+        
+        if npcToggles.ShowNPCDistance then
+            data.distText.Visible = true
+            local distance = (camera.CFrame.Position - rootPart.Position).Magnitude
+            data.distText.Text = string.format("%.0f studs", distance)
+            data.distText.Position = Vector2.new(centerX, bottomY + 10 + textYOffset)
+            data.distText.Color = currentColor
+        else
+            data.distText.Visible = false
+        end
+    end
+
+    -- === IMPROVED ESP UPDATE FUNCTIONS ===
+    local function updatePlayerESP(plr, data)
+        if not data.connected then return end
+        
+        local character = plr.Character
+        if not character then
+            for _, line in ipairs(data.boxLines) do line.Visible = false end
+            for _, line in ipairs(data.skeletonLines) do line.Visible = false end
+            data.nameText.Visible = false
+            data.distText.Visible = false
+            data.healthText.Visible = false
+            return
+        end
+        
+        local humanoid = character:FindFirstChildOfClass("Humanoid")
+        local rootPart = character:FindFirstChild("HumanoidRootPart")
+        
+        if not humanoid or not rootPart or humanoid.Health <= 0 then
+            for _, line in ipairs(data.boxLines) do line.Visible = false end
+            for _, line in ipairs(data.skeletonLines) do line.Visible = false end
+            data.nameText.Visible = false
+            data.distText.Visible = false
+            data.healthText.Visible = false
+            return
+        end
+        
+        -- Calculate bounding box
+        local center, size = calculateBoundingBox(character)
+        if not center then return end
+        
+        -- Convert bounding box corners to screen space
+        local corners = {
+            Vector3.new(center.X - size.X/2, center.Y - size.Y/2, center.Z - size.Z/2),
+            Vector3.new(center.X + size.X/2, center.Y - size.Y/2, center.Z - size.Z/2),
+            Vector3.new(center.X + size.X/2, center.Y + size.Y/2, center.Z - size.Z/2),
+            Vector3.new(center.X - size.X/2, center.Y + size.Y/2, center.Z - size.Z/2),
+            Vector3.new(center.X - size.X/2, center.Y - size.Y/2, center.Z + size.Z/2),
+            Vector3.new(center.X + size.X/2, center.Y - size.Y/2, center.Z + size.Z/2),
+            Vector3.new(center.X + size.X/2, center.Y + size.Y/2, center.Z + size.Z/2),
+            Vector3.new(center.X - size.X/2, center.Y + size.Y/2, center.Z + size.Z/2)
+        }
+        
+        local screenCorners = {}
+        local allOnScreen = true
+        
+        for i, corner in ipairs(corners) do
+            local screenPos, onScreen = worldToScreen(corner)
+            screenCorners[i] = screenPos
+            if not onScreen then allOnScreen = false end
+        end
+        
+        if not allOnScreen then
+            for _, line in ipairs(data.boxLines) do line.Visible = false end
+            for _, line in ipairs(data.skeletonLines) do line.Visible = false end
+            data.nameText.Visible = false
+            data.distText.Visible = false
+            data.healthText.Visible = false
+            return
+        end
+        
+        -- Calculate screen bounds
+        local minX, maxX, minY, maxY = math.huge, -math.huge, math.huge, -math.huge
+        for _, screenPos in ipairs(screenCorners) do
+            minX = math.min(minX, screenPos.X)
+            maxX = math.max(maxX, screenPos.X)
+            minY = math.min(minY, screenPos.Y)
+            maxY = math.max(maxY, screenPos.Y)
+        end
+        
+        local width = maxX - minX
+        local height = maxY - minY
+        local centerX = minX + width / 2
+        local bottomY = maxY
+        
+        -- Update box
+        if espToggles.ShowBoxes then
+            local box = data.boxLines
+            box[1].Visible = true; box[1].From = Vector2.new(minX, minY); box[1].To = Vector2.new(maxX, minY)
+            box[2].Visible = true; box[2].From = Vector2.new(maxX, minY); box[2].To = Vector2.new(maxX, maxY)
+            box[3].Visible = true; box[3].From = Vector2.new(maxX, maxY); box[3].To = Vector2.new(minX, maxY)
+            box[4].Visible = true; box[4].From = Vector2.new(minX, maxY); box[4].To = Vector2.new(minX, minY)
+        else
+            for _, line in ipairs(data.boxLines) do line.Visible = false end
+        end
+        
+        -- Update skeleton
+        if espToggles.ShowSkeleton then
+            for i, bonePair in ipairs(SKELETON_PAIRS) do
+                local part1 = character:FindFirstChild(bonePair[1])
+                local part2 = character:FindFirstChild(bonePair[2])
+                if part1 and part2 then
+                    local pos1, vis1 = worldToScreen(part1.Position)
+                    local pos2, vis2 = worldToScreen(part2.Position)
+                    if vis1 and vis2 then
+                        data.skeletonLines[i].Visible = true
+                        data.skeletonLines[i].From = pos1
+                        data.skeletonLines[i].To = pos2
+                        data.skeletonLines[i].Color = SKELETON_COLOR
+                    else
+                        data.skeletonLines[i].Visible = false
+                    end
+                else
+                    data.skeletonLines[i].Visible = false
+                end
+            end
+        else
+            for _, line in ipairs(data.skeletonLines) do line.Visible = false end
+        end
+        
+        -- Update text info
+        local textYOffset = 0
+        
+        if espToggles.ShowNames then
+            data.nameText.Visible = true
+            data.nameText.Text = plr.DisplayName ~= "" and plr.DisplayName or plr.Name
+            data.nameText.Position = Vector2.new(centerX, minY - 25)
+            textYOffset = textYOffset + 20
+        else
+            data.nameText.Visible = false
+        end
+        
+        if espToggles.ShowHealth then
+            data.healthText.Visible = true
+            local healthPercent = math.floor((humanoid.Health / humanoid.MaxHealth) * 100)
+            local healthColor = healthPercent > 50 and Color3.fromRGB(0, 255, 0) or 
+                               healthPercent > 25 and Color3.fromRGB(255, 255, 0) or 
+                               Color3.fromRGB(255, 0, 0)
+            data.healthText.Text = healthPercent .. "% HP"
+            data.healthText.Color = healthColor
+            data.healthText.Position = Vector2.new(centerX, bottomY + 10 + textYOffset)
+            textYOffset = textYOffset + 20
+        else
+            data.healthText.Visible = false
+        end
+        
+        if espToggles.ShowDistance then
+            data.distText.Visible = true
+            local distance = (camera.CFrame.Position - rootPart.Position).Magnitude
+            data.distText.Text = string.format("%.0f studs", distance)
+            data.distText.Position = Vector2.new(centerX, bottomY + 10 + textYOffset)
+            textYOffset = textYOffset + 20
+        else
+            data.distText.Visible = false
+        end
+    end
+
+    -- === CROSSHAIR AND VISUAL UPDATES ===
+    local crosshairRotation = 0
+    local function updateCrosshair()
+        local center = Vector2.new(camera.ViewportSize.X / 2, camera.ViewportSize.Y / 2)
+        local length = 8
+        local spread = 6
+        
+        crosshairRotation = (crosshairRotation + 2) % 360
+        local rad = math.rad(crosshairRotation)
+        
+        for i = 1, 4 do
+            local angle = rad + (math.pi / 2) * (i - 1)
+            local direction = Vector2.new(math.cos(angle), math.sin(angle))
+            crosshairLines[i].From = center - direction * spread
+            crosshairLines[i].To = center - direction * (spread + length)
+            crosshairLines[i].Visible = aimbotEnabled
+            crosshairLines[i].Color = CROSSHAIR_COLOR
+        end
+    end
+
+    local function updateFOVCircle()
+        fovCircle.Visible = fovCircleEnabled
+        fovCircle.Radius = FOV_SIZE
+        fovCircle.Position = Vector2.new(camera.ViewportSize.X / 2, camera.ViewportSize.Y / 2)
+    end
+
+    local function updateStatus()
+        if isAiming and currentTarget then
+            local targetName = currentTargetIsNPC and currentTarget.Name or currentTarget.Name
+            local targetType = currentTargetIsNPC and "NPC" or "Player"
+            local predictionText = predictionEnabled and " (PREDICTION)" or ""
+            statusLabel.Text = "Aiming at: " .. targetName .. " (" .. targetType .. ")" .. predictionText
+            statusLabel.TextColor3 = currentTargetIsNPC and NPC_COLOR or Color3.fromRGB(255, 100, 100)
+        elseif aimbotEnabled then
+            statusLabel.Text = "Status: Active (Hold " .. AIM_KEY.Name .. ")"
+            statusLabel.TextColor3 = Color3.fromRGB(100, 255, 100)
+        else
+            statusLabel.Text = "Status: Ready"
+            statusLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+        end
+    end
+
+    -- === GUI MANAGEMENT ===
+    local function toggleGUI()
+        guiVisible = not guiVisible
+        mainPanel.Visible = guiVisible
+    end
+
+    local function switchToAimbot()
+        aimbotFrame.Visible = true
+        espFrame.Visible = false
+        npcFrame.Visible = false
+        worldFrame.Visible = false
+        aimbotTab.BackgroundColor3 = Color3.fromRGB(80, 120, 200)
+        aimbotTab.TextColor3 = Color3.fromRGB(255, 255, 255)
+        espTab.BackgroundColor3 = Color3.fromRGB(90, 90, 95)
+        espTab.TextColor3 = Color3.fromRGB(200, 200, 200)
+        npcTab.BackgroundColor3 = Color3.fromRGB(90, 90, 95)
+        npcTab.TextColor3 = Color3.fromRGB(200, 200, 200)
+        worldTab.BackgroundColor3 = Color3.fromRGB(90, 90, 95)
+        worldTab.TextColor3 = Color3.fromRGB(200, 200, 200)
+    end
+
+    local function switchToESP()
+        aimbotFrame.Visible = false
+        espFrame.Visible = true
+        npcFrame.Visible = false
+        worldFrame.Visible = false
+        espTab.BackgroundColor3 = Color3.fromRGB(80, 120, 200)
+        espTab.TextColor3 = Color3.fromRGB(255, 255, 255)
+        aimbotTab.BackgroundColor3 = Color3.fromRGB(90, 90, 95)
+        aimbotTab.TextColor3 = Color3.fromRGB(200, 200, 200)
+        npcTab.BackgroundColor3 = Color3.fromRGB(90, 90, 95)
+        npcTab.TextColor3 = Color3.fromRGB(200, 200, 200)
+        worldTab.BackgroundColor3 = Color3.fromRGB(90, 90, 95)
+        worldTab.TextColor3 = Color3.fromRGB(200, 200, 200)
+    end
+
+    local function switchToNPC()
+        aimbotFrame.Visible = false
+        espFrame.Visible = false
+        npcFrame.Visible = true
+        worldFrame.Visible = false
+        npcTab.BackgroundColor3 = Color3.fromRGB(80, 120, 200)
+        npcTab.TextColor3 = Color3.fromRGB(255, 255, 255)
+        aimbotTab.BackgroundColor3 = Color3.fromRGB(90, 90, 95)
+        aimbotTab.TextColor3 = Color3.fromRGB(200, 200, 200)
+        espTab.BackgroundColor3 = Color3.fromRGB(90, 90, 95)
+        espTab.TextColor3 = Color3.fromRGB(200, 200, 200)
+        worldTab.BackgroundColor3 = Color3.fromRGB(90, 90, 95)
+        worldTab.TextColor3 = Color3.fromRGB(200, 200, 200)
+    end
+
+    local function switchToWorld()
+        aimbotFrame.Visible = false
+        espFrame.Visible = false
+        npcFrame.Visible = false
+        worldFrame.Visible = true
+        worldTab.BackgroundColor3 = Color3.fromRGB(80, 120, 200)
+        worldTab.TextColor3 = Color3.fromRGB(255, 255, 255)
+        aimbotTab.BackgroundColor3 = Color3.fromRGB(90, 90, 95)
+        aimbotTab.TextColor3 = Color3.fromRGB(200, 200, 200)
+        espTab.BackgroundColor3 = Color3.fromRGB(90, 90, 95)
+        espTab.TextColor3 = Color3.fromRGB(200, 200, 200)
+        npcTab.BackgroundColor3 = Color3.fromRGB(90, 90, 95)
+        npcTab.TextColor3 = Color3.fromRGB(200, 200, 200)
+    end
+
+    -- === SLIDER FUNCTIONS ===
+    local function updateFOVSlider(value)
+        FOV_SIZE = math.floor(20 + (value * 180))
+        fovSizeLabel.Text = "FOV Size: " .. FOV_SIZE
+        fovSliderFill.Size = UDim2.new(value, 0, 1, 0)
+        fovSliderButton.Position = UDim2.new(value, -10, 0, 0)
+        updateFOVCircle()
+    end
+
+    local function updateSmoothnessSlider(value)
+        SMOOTHNESS = math.floor(value * 100) / 100
+        smoothnessLabel.Text = "Smoothness: " .. string.format("%.2f", SMOOTHNESS)
+        smoothnessSliderFill.Size = UDim2.new(value, 0, 1, 0)
+        smoothnessSliderButton.Position = UDim2.new(value, -10, 0, 0)
+    end
+
+    -- === PREDICTION SLIDER FUNCTIONS ===
+    local function updatePredictionSlider(value)
+        predictionStrength = math.floor(value * 100) / 100
+        predictionStrengthLabel.Text = "Prediction: " .. string.format("%.0f%%", predictionStrength * 100)
+        predictionSliderFill.Size = UDim2.new(value, 0, 1, 0)
+        predictionSliderButton.Position = UDim2.new(value, -10, 0, 0)
+    end
+
+    -- === NIGHT BRIGHT SLIDER FUNCTIONS ===
+    local function updateIntensitySlider(value)
+        nightBrightIntensity = math.floor(value * 30) / 10
+        intensityLabel.Text = "Brightness: " .. string.format("%.1f", nightBrightIntensity)
+        intensitySliderFill.Size = UDim2.new(value, 0, 1, 0)
+        intensitySliderButton.Position = UDim2.new(value, -10, 0, 0)
+        
+        if nightBrightEnabled then
+            updateNightBright()
+        end
+    end
+
+    -- === EVENT HANDLERS ===
+    aimbotTab.MouseButton1Click:Connect(switchToAimbot)
+    espTab.MouseButton1Click:Connect(switchToESP)
+    npcTab.MouseButton1Click:Connect(switchToNPC)
+    worldTab.MouseButton1Click:Connect(switchToWorld)
+
+    -- Freeze Target button handler
+    freezeButton.MouseButton1Click:Connect(function()
+        local targetPlayer, isFrozen = toggleFreezeTarget()
+        if targetPlayer then
+            if isFrozen then
+                freezeButton.BackgroundColor3 = Color3.fromRGB(255, 50, 50)
+                freezeButton.Text = "FREEZE TARGET: FROZEN " .. targetPlayer.Name .. " (G)"
+            else
+                freezeButton.BackgroundColor3 = Color3.fromRGB(80, 160, 255)
+                freezeButton.Text = "FREEZE TARGET: READY (G)"
+            end
+        else
+            freezeButton.BackgroundColor3 = Color3.fromRGB(80, 160, 255)
+            freezeButton.Text = "FREEZE TARGET: NO TARGET (G)"
+        end
+    end)
+
+    -- Target Type button handler
+    targetTypeButton.MouseButton1Click:Connect(function()
+        currentTargetType = (currentTargetType % #TARGET_TYPES) + 1
+        targetTypeButton.Text = "Target Type: " .. TARGET_TYPES[currentTargetType]
+        currentTarget = nil
+        updateStatus()
+    end)
+
+    -- Prediction button handler
+    predictionButton.MouseButton1Click:Connect(function()
+        predictionEnabled = not predictionEnabled
+        if predictionEnabled then
+            predictionButton.BackgroundColor3 = Color3.fromRGB(80, 200, 120)
+            predictionButton.Text = "PREDICTION: ON"
+        else
+            predictionButton.BackgroundColor3 = Color3.fromRGB(90, 90, 95)
+            predictionButton.Text = "PREDICTION: OFF"
+        end
+        updateStatus()
+    end)
+
+    -- Night Bright button handler
+    nightBrightButton.MouseButton1Click:Connect(function()
+        nightBrightEnabled = not nightBrightEnabled
+        if nightBrightEnabled then
+            nightBrightButton.BackgroundColor3 = Color3.fromRGB(255, 200, 50)
+            nightBrightButton.Text = "NIGHT BRIGHT: ENABLED"
+            worldStatusLabel.Text = "World: Night Bright"
+            worldStatusLabel.TextColor3 = Color3.fromRGB(255, 200, 50)
+        else
+            nightBrightButton.BackgroundColor3 = Color3.fromRGB(200, 60, 60)
+            nightBrightButton.Text = "NIGHT BRIGHT: DISABLED"
+            worldStatusLabel.Text = "World: Normal"
+            worldStatusLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+        end
+        updateNightBright()
+    end)
+
+    aimbotButton.MouseButton1Click:Connect(function()
+        aimbotEnabled = not aimbotEnabled
+        if aimbotEnabled then
+            aimbotButton.BackgroundColor3 = Color3.fromRGB(60, 200, 80)
+            aimbotButton.Text = "AIMBOT: ENABLED"
+        else
+            aimbotButton.BackgroundColor3 = Color3.fromRGB(200, 60, 60)
+            aimbotButton.Text = "AIMBOT: DISABLED"
+            isAiming = false
+            currentTarget = nil
+            targetIndicator.Visible = false
+        end
+        updateStatus()
+    end)
+
+    targetButton.MouseButton1Click:Connect(function()
+        currentTargetMode = (currentTargetMode % #targetModes) + 1
+        targetButton.Text = "Target: " .. targetModes[currentTargetMode]
+        currentTarget = nil
+        updateStatus()
+    end)
+
+    fovButton.MouseButton1Click:Connect(function()
+        fovCircleEnabled = not fovCircleEnabled
+        if fovCircleEnabled then
+            fovButton.BackgroundColor3 = Color3.fromRGB(80, 200, 120)
+            fovButton.Text = "FOV Circle: ON"
+        else
+            fovButton.BackgroundColor3 = Color3.fromRGB(90, 90, 95)
+            fovButton.Text = "FOV Circle: OFF"
+        end
+        updateFOVCircle()
+    end)
+
+    crosshairColorButton.MouseButton1Click:Connect(function()
+        createColorPicker(CROSSHAIR_COLOR, function(newColor)
+            CROSSHAIR_COLOR = newColor
+            crosshairColorPreview.BackgroundColor3 = newColor
+            updateCrosshair()
+        end)
+    end)
+
+    skeletonColorButton.MouseButton1Click:Connect(function()
+        createColorPicker(SKELETON_COLOR, function(newColor)
+            SKELETON_COLOR = newColor
+            skeletonColorPreview.BackgroundColor3 = newColor
+            
+            for _, data in pairs(playerData) do
+                for _, line in ipairs(data.skeletonLines) do
+                    line.Color = newColor
+                end
+            end
+        end)
+    end)
+
+    npcColorButton.MouseButton1Click:Connect(function()
+        createColorPicker(NPC_COLOR, function(newColor)
+            NPC_COLOR = newColor
+            npcColorPreview.BackgroundColor3 = newColor
+            
+            for model, data in pairs(npcData) do
+                if not data.isBoss then
+                    data.color = newColor
+                end
+            end
+        end)
+    end)
+
+    bossColorButton.MouseButton1Click:Connect(function()
+        createColorPicker(BOSS_COLOR, function(newColor)
+            BOSS_COLOR = newColor
+            bossColorPreview.BackgroundColor3 = newColor
+            
+            for model, data in pairs(npcData) do
+                if data.isBoss then
+                    data.color = newColor
+                end
+            end
+        end)
+    end)
+
+    -- Slider dragging handlers
+    fovSliderButton.MouseButton1Down:Connect(function()
+        fovSliderDragging = true
+    end)
+
+    smoothnessSliderButton.MouseButton1Down:Connect(function()
+        smoothnessSliderDragging = true
+    end)
+
+    predictionSliderButton.MouseButton1Down:Connect(function()
+        predictionSliderDragging = true
+    end)
+
+    intensitySliderButton.MouseButton1Down:Connect(function()
+        intensitySliderDragging = true
+    end)
+
+    UserInputService.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            fovSliderDragging = false
+            smoothnessSliderDragging = false
+            predictionSliderDragging = false
+            intensitySliderDragging = false
+        end
+    end)
+
+    UserInputService.InputChanged:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseMovement then
+            local mousePos = UserInputService:GetMouseLocation()
+            
+            if predictionSliderDragging then
+                local sliderAbsPos = predictionSlider.AbsolutePosition.X
+                local sliderWidth = predictionSlider.AbsoluteSize.X
+                local relativeX = math.clamp(mousePos.X - sliderAbsPos, 0, sliderWidth)
+                local value = relativeX / sliderWidth
+                updatePredictionSlider(value)
+            end
+            
+            if fovSliderDragging then
+                local sliderAbsPos = fovSlider.AbsolutePosition.X
+                local sliderWidth = fovSlider.AbsoluteSize.X
+                local relativeX = math.clamp(mousePos.X - sliderAbsPos, 0, sliderWidth)
+                local value = relativeX / sliderWidth
+                updateFOVSlider(value)
+            end
+            
+            if smoothnessSliderDragging then
+                local sliderAbsPos = smoothnessSlider.AbsolutePosition.X
+                local sliderWidth = smoothnessSlider.AbsoluteSize.X
+                local relativeX = math.clamp(mousePos.X - sliderAbsPos, 0, sliderWidth)
+                local value = relativeX / sliderWidth
+                updateSmoothnessSlider(value)
+            end
+            
+            if intensitySliderDragging then
+                local sliderAbsPos = intensitySlider.AbsolutePosition.X
+                local sliderWidth = intensitySlider.AbsoluteSize.X
+                local relativeX = math.clamp(mousePos.X - sliderAbsPos, 0, sliderWidth)
+                local value = relativeX / sliderWidth
+                updateIntensitySlider(value)
+            end
+        end
+    end)
+
+    -- === INPUT HANDLING ===
+    UserInputService.InputBegan:Connect(function(input, gameProcessed)
+        if gameProcessed then return end
+        
+        if input.KeyCode == AIM_KEY and aimbotEnabled then
+            isAiming = true
+            currentTarget, currentTargetIsNPC = findBestTarget()
+            updateStatus()
+        elseif input.KeyCode == HIDE_KEY then
+            toggleGUI()
+        elseif input.KeyCode == FREEZE_KEY then
+            local targetPlayer, isFrozen = toggleFreezeTarget()
+            if targetPlayer then
+                if isFrozen then
+                    freezeButton.BackgroundColor3 = Color3.fromRGB(255, 50, 50)
+                    freezeButton.Text = "FREEZE TARGET: FROZEN " .. targetPlayer.Name .. " (G)"
+                else
+                    freezeButton.BackgroundColor3 = Color3.fromRGB(80, 160, 255)
+                    freezeButton.Text = "FREEZE TARGET: READY (G)"
+                end
+            else
+                freezeButton.BackgroundColor3 = Color3.fromRGB(80, 160, 255)
+                freezeButton.Text = "FREEZE TARGET: NO TARGET (G)"
+            end
+        end
+    end)
+
+    UserInputService.InputEnded:Connect(function(input, gameProcessed)
+        if input.KeyCode == AIM_KEY then
+            isAiming = false
+            currentTarget = nil
+            targetIndicator.Visible = false
+            updateStatus()
+        end
+    end)
+
+    -- === AIMBOT VISUAL LINES ===
+    local aimbotLines = {}
+
+    local function drawAimbotLines()
+        if not aimbotEnabled or not isAiming or not currentTarget then
+            for _, line in pairs(aimbotLines) do
+                line:Remove()
+            end
+            aimbotLines = {}
+            return
+        end
+        
+        local targetPart
+        local targetPosition
+        
+        if currentTargetIsNPC then
+            -- NPC target
+            targetPart = currentTarget:FindFirstChild(targetModes[currentTargetMode])
+            if targetPart then
+                targetPosition = targetPart.Position
+            end
+        else
+            -- Player target
+            local targetChar = currentTarget.Character
+            if targetChar then
+                targetPart = targetChar:FindFirstChild(targetModes[currentTargetMode])
+                if targetPart then
+                    targetPosition = targetPart.Position
+                end
+            end
+        end
+        
+        if not targetPart then return end
+        
+        local screenCenter = Vector2.new(camera.ViewportSize.X / 2, camera.ViewportSize.Y / 2)
+        local targetScreenPos = camera:WorldToViewportPoint(targetPosition)
+        local targetPos = Vector2.new(targetScreenPos.X, targetScreenPos.Y)
+        
+        if not aimbotLines["main"] then
+            aimbotLines["main"] = Drawing.new("Line")
+        end
+        
+        local line = aimbotLines["main"]
+        line.From = screenCenter
+        line.To = targetPos
+        line.Color = currentTargetIsNPC and NPC_COLOR or Color3.fromRGB(255, 50, 50)
+        line.Thickness = 2
+        line.Visible = true
+        
+        local fovRadius = FOV_SIZE
+        local direction = (targetPos - screenCenter).Unit
+        local fovEdgePos = screenCenter + (direction * fovRadius)
+        
+        if not aimbotLines["fovEdge"] then
+            aimbotLines["fovEdge"] = Drawing.new("Line")
+        end
+        
+        local fovLine = aimbotLines["fovEdge"]
+        fovLine.From = fovEdgePos
+        fovLine.To = targetPos
+        fovLine.Color = currentTargetIsNPC and BOSS_COLOR or Color3.fromRGB(255, 150, 50)
+        fovLine.Thickness = 1
+        fovLine.Visible = true
+    end
+
+    -- === MAIN UPDATE LOOPS ===
+    RunService.RenderStepped:Connect(function()
+        updateCrosshair()
+        updateFOVCircle()
+        
+        if isAiming and aimbotEnabled then
+            if not currentTarget then
+                currentTarget, currentTargetIsNPC = findBestTarget()
+            else
+                -- Check if current target is still valid
+                if currentTargetIsNPC then
+                    if not currentTarget.Parent then
+                        currentTarget, currentTargetIsNPC = findBestTarget()
+                    else
+                        local humanoid = currentTarget:FindFirstChildOfClass("Humanoid")
+                        if not humanoid or humanoid.Health <= 0 then
+                            currentTarget, currentTargetIsNPC = findBestTarget()
+                        end
+                    end
+                else
+                    if not currentTarget.Character then
+                        currentTarget, currentTargetIsNPC = findBestTarget()
+                    else
+                        local humanoid = currentTarget.Character:FindFirstChildOfClass("Humanoid")
+                        if not humanoid or humanoid.Health <= 0 then
+                            currentTarget, currentTargetIsNPC = findBestTarget()
+                        end
+                    end
+                end
+            end
+            
+            if currentTarget then
+                aimAtTarget()
+            end
+        else
+            targetIndicator.Visible = false
+        end
+        
+        drawAimbotLines()
+        
+        -- Update player ESP
+        for _, plr in ipairs(Players:GetPlayers()) do
+            if plr == LocalPlayer then continue end
+            
+            if not playerData[plr] then
+                setupPlayerESP(plr)
+            end
+            
+            local data = playerData[plr]
+            if data then
+                updatePlayerESP(plr, data)
+            end
+        end
+        
+        -- Update NPC ESP
+        for model, data in pairs(npcData) do
+            if data and model.Parent then
+                updateNPCESP(model, data)
+            else
+                removeNPCESP(model)
+            end
+        end
+        
+        -- Update targeted armor display
+        updateTargetedArmorDisplay()
+        
+        updateStatus()
+    end)
+
+    -- === PLAYER MANAGEMENT ===
+    Players.PlayerAdded:Connect(function(plr)
+        if plr ~= LocalPlayer then
+            setupPlayerESP(plr)
+        end
+    end)
+
+    Players.PlayerRemoving:Connect(function(plr)
+        removePlayerESP(plr)
+        if frozenPlayers[plr] then
+            unfreezePlayer(plr)
+        end
+        if not currentTargetIsNPC and plr == currentTarget then
+            currentTarget = nil
+            isAiming = false
+            updateStatus()
+        end
+    end)
+
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= LocalPlayer then
+            setupPlayerESP(plr)
+        end
+    end
+
+    -- Start NPC scanning loop
+    spawn(function()
+        while true do
+            scanForNPCs()
+            cleanupNPCs()
+            wait(2) -- Scan every 2 seconds
+        end
+    end)
+
+    print("✅ Combat Suite fully initialized!")
+    print("Press " .. HIDE_KEY.Name .. " to hide/show GUI")
+    print("Hold " .. AIM_KEY.Name .. " to activate aimbot")
+    print("Press " .. FREEZE_KEY.Name .. " to freeze/unfreeze the player you're looking at")
+    print("NPC Aimbot: Use 'Target Type' button to switch between Players/NPCs/Both")
+    print("✅ Aimbot Prediction: Leads moving targets for accurate headshots")
+    print("✅ Prediction Strength: Adjustable from 0% to 100%")
+    print("✅ Works with all target types (Players, NPCs, Both)")
+    print("✅ Targeted Armor Detection System Integrated!")
+    print("🎯 Armor display shows ONLY the player you're directly looking at")
+    print("🔍 Detects all armor including Kulon and ZSh")
+    print("✅ NPC ESP FIXED - Now properly detects and shows NPCs")
+    print("🎯 NPCs will appear in orange, Bosses in red")
+    print("✅ Night Bright system active - makes night look like day!")
+    print("✅ Corpse ESP system removed")
+    print("❄️ Freeze TARGET Player System Added - Look at player and press G to freeze them!")
+end
